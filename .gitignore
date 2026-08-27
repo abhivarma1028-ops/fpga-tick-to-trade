@@ -135,3 +135,7 @@ docs/
 # Live monitor page -- rewritten on every run from reports/run_state.json, so it
 # is generated state rather than source.
 reports/live.html
+
+# Per-IP source staging -- a generated VIEW of rtl/, rebuilt by
+# ip/stage_ip_sources.sh. Never edited by hand, so never tracked.
+ip/staging/
