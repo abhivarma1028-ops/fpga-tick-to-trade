@@ -26,6 +26,17 @@ py-golden:
 regression:
 	cd .. && ./run_all_tests.sh
 
+# --- strategy engine (taker + market maker in one brain) -------------------
+# Proves the quote serialiser: a two-sided maker quote must leave as bid then
+# ask, a declined side must be skipped rather than sent zero-priced, and the
+# taker modes must keep their single-order shape.
+.PHONY: engine-test
+engine-test:
+	$(MAKE) sim SIM=verilator TOPLEVEL=strategy_engine MODULE=tb_strategy_engine \
+	  SIM_BUILD=sim_build_engine \
+	  EXTRA_ARGS="-Wno-PINMISSING -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC \
+	              -Wno-UNUSEDPARAM -Wno-UNUSEDSIGNAL"
+
 # --- CDC IP-library regression (multi-clock RTL, Verilator) ----------------
 # Each block is a standalone toplevel compiled from just the cdc/ sources
 # (CDC=1 overrides VERILOG_SOURCES below). Runs both clock directions where
@@ -67,6 +78,7 @@ VERILOG_SOURCES += $(RTL_DIR)/strategy_select.sv
 VERILOG_SOURCES += $(RTL_DIR)/pipe_divu.sv
 VERILOG_SOURCES += $(RTL_DIR)/strategy_market_maker.sv
 VERILOG_SOURCES += $(RTL_DIR)/strategy_ofi_maker.sv
+VERILOG_SOURCES += $(RTL_DIR)/strategy_engine.sv
 VERILOG_SOURCES += $(RTL_DIR)/market_maker_top.sv
 VERILOG_SOURCES += $(RTL_DIR)/risk_check.sv
 VERILOG_SOURCES += $(RTL_DIR)/latency_counter.sv

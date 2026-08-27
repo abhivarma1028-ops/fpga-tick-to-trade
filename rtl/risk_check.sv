@@ -42,7 +42,13 @@ module risk_check #(
 
     // Reject reporting (combinational)
     output logic        reject_valid,
-    output logic [2:0]  reject_reason      // see localparams below
+    output logic [2:0]  reject_reason,     // see localparams below
+
+    // Running net position, exported so a market maker can skew its quotes on
+    // real inventory at pipeline speed. Previously this was internal only, and
+    // market_maker_top had to be told the inventory by the host over AXI-Lite --
+    // a host round trip in the middle of a 205 ns pipeline.
+    output logic signed [31:0] net_position
 );
 
     localparam logic [2:0] R_OK = 3'd0, R_SIZE = 3'd1, R_PRICE = 3'd2,
@@ -50,6 +56,7 @@ module risk_check #(
 
     // Running net position (signed): + long, - short
     logic signed [31:0] position;
+    assign net_position = position;
 
     // ---- combinational checks ---------------------------------------------
     logic [31:0]        price_dev;          // |in_price - ref_price|

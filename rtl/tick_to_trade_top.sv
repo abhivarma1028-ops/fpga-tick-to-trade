@@ -18,7 +18,10 @@ module tick_to_trade_top (
     output logic        risk_reject,   // an order was blocked by a risk check
     output logic [2:0]  risk_reason,   // why (see risk_check.sv)
 
-    // Strategy selection: 0 = imbalance taker, 1 = OFI taker (see strategy_select.sv)
+    // Strategy selection (see strategy_engine.sv):
+    //   0 = imbalance taker   1 = OFI taker        -- one order per signal
+    //   2 = market maker      3 = OFI maker        -- two-sided quote, emitted
+    //                                                 as bid then ask
     input  logic [1:0]  strat_sel,
 
     // Decision stream out (to DMA → PS → IBKR bridge)
@@ -130,7 +133,23 @@ module tick_to_trade_top (
     logic        action;
     logic [31:0] order_price, order_size;
 
-    strategy_select #(.NLEVELS(NLEVELS)) u_strategy (
+    // risk_check's running net position, fed back as the maker's inventory.
+    logic signed [31:0] net_position;
+
+    // strategy_engine replaces the bare strategy_select: it keeps both takers
+    // and adds the two market makers, serialising a two-sided quote into two
+    // single orders so risk_check and the 72-bit egress are unchanged.
+    // Inventory is risk_check's own running position, closing the maker's
+    // skew loop in hardware instead of through the host.
+    // Observability only: high while a two-sided quote is mid-emission, so a
+    // quote arriving now is dropped. Not surfaced as a port yet -- doing so
+    // would ripple through the RTL_Brain IP, the CL wrapper and the mc_top
+    // wrapper, so it waits for the next repackage.
+    // verilator lint_off UNUSEDSIGNAL
+    logic quote_busy;
+    // verilator lint_on UNUSEDSIGNAL
+
+    strategy_engine #(.NLEVELS(NLEVELS)) u_strategy (
         .clk            (clk),
         .rst_n          (rst_n),
         .strat_sel      (strat_sel),
@@ -141,10 +160,12 @@ module tick_to_trade_top (
         .best_ask_size  (bask_s),
         .bid_level_size (bid_level_size),
         .ask_level_size (ask_level_size),
+        .inventory      (net_position),
         .decision_valid (dec_valid),
         .action         (action),
         .order_price    (order_price),
-        .order_size     (order_size)
+        .order_size     (order_size),
+        .quote_busy     (quote_busy)
     );
 
     // -----------------------------------------------------------------------
@@ -185,7 +206,8 @@ module tick_to_trade_top (
         .out_price    (risk_price_c),
         .out_size     (risk_size_c),
         .reject_valid (risk_reject_c),
-        .reject_reason(risk_reason_c)
+        .reject_reason(risk_reason_c),
+        .net_position (net_position)
     );
 
     // Register risk outputs one cycle to close output timing (OBUF + 2 ns constraint).
