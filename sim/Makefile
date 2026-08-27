@@ -26,6 +26,14 @@ py-golden:
 regression:
 	cd .. && ./run_all_tests.sh
 
+# --- maker equivalence: RTL strategy_market_maker == golden/mm_rtl.py --------
+.PHONY: maker-equiv
+maker-equiv:
+	$(MAKE) sim SIM=verilator TOPLEVEL=strategy_market_maker MODULE=tb_maker_equiv \
+	  SIM_BUILD=sim_build_mmeq \
+	  EXTRA_ARGS="-Wno-PINMISSING -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC \
+	              -Wno-UNUSEDPARAM -Wno-UNUSEDSIGNAL"
+
 # --- strategy engine (taker + market maker in one brain) -------------------
 # Proves the quote serialiser: a two-sided maker quote must leave as bid then
 # ask, a declined side must be skipped rather than sent zero-priced, and the
