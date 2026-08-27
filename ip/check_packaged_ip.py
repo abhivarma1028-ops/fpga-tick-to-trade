@@ -71,9 +71,16 @@ SOURCES = {
     "async_fifo":      {"async_fifo.sv"},
     "axis_async_fifo": {"axis_async_fifo.sv", "async_fifo.sv"},
     "handshake_mcp":   {"handshake_mcp.sv", "sync_2ff.sv"},
+    # tick_to_trade_top now instantiates strategy_engine rather than
+    # strategy_select, which pulls in both market makers and the pipelined
+    # divider they share. Ship all twelve: Vivado does not resolve an RTL
+    # instantiation against the IP catalog, so a sub-module missing here does
+    # not elaborate downstream -- it just fails at synthesis with 8-439.
     "rtl_brain":       {"tick_to_trade_top.sv", "itch_parser.sv", "order_book_m2.sv",
-                        "risk_check.sv", "latency_counter.sv", "strategy_select.sv",
-                        "strategy_imbalance.sv", "strategy_ofi.sv"},
+                        "risk_check.sv", "latency_counter.sv", "strategy_engine.sv",
+                        "strategy_select.sv", "strategy_imbalance.sv",
+                        "strategy_ofi.sv", "strategy_market_maker.sv",
+                        "strategy_ofi_maker.sv", "pipe_divu.sv"},
     "mc_glue":         {"mc_glue.sv"},
 }
 
