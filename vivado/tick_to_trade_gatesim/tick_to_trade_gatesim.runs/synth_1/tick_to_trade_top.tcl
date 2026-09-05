@@ -68,6 +68,7 @@ set_property parent.project_path /home/abhishek/Projects/HFT/vivado/tick_to_trad
 set_property default_lib xil_defaultlib [current_project]
 set_property target_language Verilog [current_project]
 set_property ip_cache_permissions {read write} [current_project]
+set_property generic BYTES_PER_BEAT=1 [current_fileset]
 OPTRACE "Creating in-memory project" END { }
 OPTRACE "Adding files" START { }
 read_verilog -library xil_defaultlib -sv {
@@ -77,6 +78,7 @@ read_verilog -library xil_defaultlib -sv {
   /home/abhishek/Projects/HFT/rtl/pipe_divu.sv
   /home/abhishek/Projects/HFT/rtl/risk_check.sv
   /home/abhishek/Projects/HFT/rtl/strategy_avellaneda.sv
+  /home/abhishek/Projects/HFT/rtl/strategy_depth_maker.sv
   /home/abhishek/Projects/HFT/rtl/strategy_engine.sv
   /home/abhishek/Projects/HFT/rtl/strategy_imbalance.sv
   /home/abhishek/Projects/HFT/rtl/strategy_market_maker.sv

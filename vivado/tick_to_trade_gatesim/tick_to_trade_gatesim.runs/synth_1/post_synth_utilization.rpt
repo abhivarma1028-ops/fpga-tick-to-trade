@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date         : Sat Aug 29 18:49:50 2026
+| Date         : Sat Sep  5 02:08:12 2026
 | Host         : abhishek-VMware-Virtual-Platform running 64-bit Ubuntu 24.04.2 LTS
 | Command      : report_utilization -file /home/abhishek/Projects/HFT/vivado/tick_to_trade_gatesim/tick_to_trade_gatesim.runs/synth_1/post_synth_utilization.rpt
 | Design       : tick_to_trade_top
@@ -35,17 +35,17 @@ Table of Contents
 +----------------------------+-------+-------+------------+-----------+-------+
 |          Site Type         |  Used | Fixed | Prohibited | Available | Util% |
 +----------------------------+-------+-------+------------+-----------+-------+
-| CLB LUTs*                  | 24942 |     0 |          0 |   1182240 |  2.11 |
-|   LUT as Logic             | 24048 |     0 |          0 |   1182240 |  2.03 |
+| CLB LUTs*                  | 26200 |     0 |          0 |   1182240 |  2.22 |
+|   LUT as Logic             | 25306 |     0 |          0 |   1182240 |  2.14 |
 |   LUT as Memory            |   894 |     0 |          0 |    591840 |  0.15 |
 |     LUT as Distributed RAM |   168 |     0 |            |           |       |
 |     LUT as Shift Register  |   726 |     0 |            |           |       |
-| CLB Registers              | 19311 |     0 |          0 |   2364480 |  0.82 |
-|   Register as Flip Flop    | 19311 |     0 |          0 |   2364480 |  0.82 |
+| CLB Registers              | 19631 |     0 |          0 |   2364480 |  0.83 |
+|   Register as Flip Flop    | 19631 |     0 |          0 |   2364480 |  0.83 |
 |   Register as Latch        |     0 |     0 |          0 |   2364480 |  0.00 |
-| CARRY8                     |  2553 |     0 |          0 |    147780 |  1.73 |
-| F7 Muxes                   |   546 |     0 |          0 |    591120 |  0.09 |
-| F8 Muxes                   |   267 |     0 |          0 |    295560 |  0.09 |
+| CARRY8                     |  2608 |     0 |          0 |    147780 |  1.76 |
+| F7 Muxes                   |   538 |     0 |          0 |    591120 |  0.09 |
+| F8 Muxes                   |   263 |     0 |          0 |    295560 |  0.09 |
 | F9 Muxes                   |     0 |     0 |          0 |    147780 |  0.00 |
 | Unique Control Sets        |   133 |       |          0 |    295560 |  0.04 |
 +----------------------------+-------+-------+------------+-----------+-------+
@@ -67,10 +67,10 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 | 0     |            _ |         Set |            - |
 | 0     |            _ |       Reset |            - |
 | 0     |          Yes |           - |            - |
-| 0     |          Yes |           - |          Set |
-| 18368 |          Yes |           - |        Reset |
+| 1     |          Yes |           - |          Set |
+| 18669 |          Yes |           - |        Reset |
 | 0     |          Yes |         Set |            - |
-| 943   |          Yes |       Reset |            - |
+| 961   |          Yes |       Reset |            - |
 +-------+--------------+-------------+--------------+
 
 
@@ -175,23 +175,24 @@ Warning! For any ECO changes, please run place_design if there are unplaced inst
 +----------+-------+---------------------+
 | Ref Name |  Used | Functional Category |
 +----------+-------+---------------------+
-| FDCE     | 18368 |            Register |
-| LUT4     | 11293 |                 CLB |
-| LUT3     |  7339 |                 CLB |
-| LUT2     |  7311 |                 CLB |
-| LUT6     |  3605 |                 CLB |
-| CARRY8   |  2553 |                 CLB |
-| LUT5     |  1340 |                 CLB |
-| FDRE     |   943 |            Register |
-| MUXF7    |   546 |                 CLB |
+| FDCE     | 18669 |            Register |
+| LUT4     | 10808 |                 CLB |
+| LUT2     |  7556 |                 CLB |
+| LUT3     |  7471 |                 CLB |
+| LUT6     |  4421 |                 CLB |
+| CARRY8   |  2608 |                 CLB |
+| LUT5     |  1645 |                 CLB |
+| FDRE     |   961 |            Register |
+| MUXF7    |   538 |                 CLB |
 | SRLC32E  |   522 |                 CLB |
-| MUXF8    |   267 |                 CLB |
-| LUT1     |   264 |                 CLB |
+| LUT1     |   326 |                 CLB |
+| MUXF8    |   263 |                 CLB |
 | SRL16E   |   204 |                 CLB |
 | RAMD64E  |   168 |                 CLB |
 | DSP48E2  |    31 |          Arithmetic |
 | RAMB36E2 |     1 |            BLOCKRAM |
 | RAMB18E2 |     1 |            BLOCKRAM |
+| FDPE     |     1 |            Register |
 +----------+-------+---------------------+
 
 

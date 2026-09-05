@@ -15,15 +15,22 @@ module tb_timesim;
   // strat_sel/strategy_select/strategy_engine did not exist yet. 0 =
   // imbalance taker, preserving this TB's original BUY scenario.)
   logic [2:0]  strat_sel;
-  // s_axis (ITCH in)
+  // s_axis (ITCH in). BYTES_PER_BEAT=1 here (set via generic override in
+  // vivado/build_tick_to_trade_gatesim.tcl) so this stays a true 1-byte/cycle
+  // bus matching drive_msg() below -- tkeep is tied to the beat's tvalid,
+  // there is never a partial beat at width 1.
   logic        s_axis_tvalid;
   logic        s_axis_tready;
   logic [7:0]  s_axis_tdata;
+  logic        s_axis_tkeep;
   logic        s_axis_tlast;
   // risk
   logic        halt;
   logic        risk_reject;
   logic [2:0]  risk_reason;
+  // per-level book prices (observability only, unused by this TB)
+  logic [127:0] bid_level_price;
+  logic [127:0] ask_level_price;
   // m_axis (decision out)
   logic        m_axis_tvalid;
   logic        m_axis_tready;
@@ -77,6 +84,7 @@ module tb_timesim;
       @(negedge clk);                    // change mid-period, clear of any edge
       s_axis_tvalid = 1'b1;
       s_axis_tdata  = msg[i];
+      s_axis_tkeep  = 1'b1;
       s_axis_tlast  = (i == LEN-1);
       @(posedge clk);
       while (s_axis_tready !== 1'b1) @(posedge clk);  // held constant meanwhile -- no hold risk
@@ -84,6 +92,7 @@ module tb_timesim;
     @(negedge clk);
     s_axis_tvalid = 1'b0;
     s_axis_tlast  = 1'b0;
+    s_axis_tkeep  = 1'b0;
     s_axis_tdata  = 8'h00;
   endtask
 
@@ -104,7 +113,7 @@ module tb_timesim;
 
   initial begin
     // init
-    rst_n=0; strat_sel=3'd0; s_axis_tvalid=0; s_axis_tdata=0; s_axis_tlast=0; halt=0;
+    rst_n=0; strat_sel=3'd0; s_axis_tvalid=0; s_axis_tdata=0; s_axis_tkeep=0; s_axis_tlast=0; halt=0;
     m_axis_tready=1; cyc=0;
     s_axil_awaddr=0; s_axil_awvalid=0; s_axil_wdata=0; s_axil_wstrb=0; s_axil_wvalid=0;
     s_axil_bready=1; s_axil_araddr=0; s_axil_arvalid=0; s_axil_rready=0;

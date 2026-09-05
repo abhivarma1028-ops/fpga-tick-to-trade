@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date         : Sat Aug 29 19:06:35 2026
+| Date         : Sat Sep  5 02:19:22 2026
 | Host         : abhishek-VMware-Virtual-Platform running 64-bit Ubuntu 24.04.2 LTS
 | Command      : report_drc -file tick_to_trade_top_drc_routed.rpt -pb tick_to_trade_top_drc_routed.pb -rpx tick_to_trade_top_drc_routed.rpx
 | Design       : tick_to_trade_top
@@ -724,9 +724,10 @@ Related violations: <none>
 
 RTSTAT-10#1 Warning
 No routable loads  
-81 net(s) have no routable loads. The problem bus(es) and/or net(s) are m_axis_tdata[64:1], m_axis_tlast, risk_reason[2:0], risk_reject,
-u_book/s_axis_tready, u_lat/s_axil_arready, u_lat/s_axil_awready,
-u_lat/s_axil_rdata[31:0], u_lat/s_axil_wready.
+274 net(s) have no routable loads. The problem bus(es) and/or net(s) are m_axis_tdata[64:0], m_axis_tvalid, risk_reason[2:0], risk_reject,
+u_book/ask_level_price[95:0], u_book/bid_level_price[95:0],
+u_lat/s_axil_arready, u_lat/s_axil_awready, u_lat/s_axil_rdata[31:0]
+u_lat/s_axil_wready.
 Related violations: <none>
 
 

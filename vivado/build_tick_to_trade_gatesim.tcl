@@ -38,6 +38,15 @@ set_property top tick_to_trade_top [current_fileset]
 set_property file_type SystemVerilog [get_files *.sv]
 update_compile_order -fileset sources_1
 
+# gatesim/tb_timesim.sv is a hand-crafted, hold/recovery-timing-tuned TB that
+# drives ONE byte per cycle (its own s_axis_tdata is [7:0]) -- it predates
+# tick_to_trade_top's BYTES_PER_BEAT parameterization (default 8, matching the
+# real wide DMA interface) and was never rewritten for a wide beat-based
+# driving scheme. Pin the top-level generic to 1 so the synthesized netlist
+# actually matches what tb_timesim.sv expects, rather than rewriting a TB with
+# already-documented, carefully-tuned negedge/recovery timing fixes.
+set_property generic {BYTES_PER_BEAT=1} [current_fileset]
+
 puts "==== top is [get_property top [current_fileset]] on $PART ===="
 
 # Out-of-context: rtl/top.xdc is itself written as an OOC constraint set (no

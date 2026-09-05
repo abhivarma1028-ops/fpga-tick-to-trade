@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version      : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
-| Date              : Sat Aug 29 18:50:30 2026
+| Date              : Sat Sep  5 02:08:42 2026
 | Host              : abhishek-VMware-Virtual-Platform running 64-bit Ubuntu 24.04.2 LTS
 | Command           : report_timing_summary -file /home/abhishek/Projects/HFT/vivado/tick_to_trade_gatesim/tick_to_trade_gatesim.runs/synth_1/post_synth_timing_summary.rpt
 | Design            : tick_to_trade_top
@@ -139,7 +139,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-      0.277        0.000                      0                26913       -0.061     -126.959                  12220                26913        1.958        0.000                       0                 20210  
+      0.273        0.000                      0                27356       -0.061     -125.479                  12082                27356        1.958        0.000                       0                 20530  
 
 
 Timing constraints are not met.
@@ -162,7 +162,7 @@ clk    {0.000 2.500}        5.000           200.000
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-clk                 0.277        0.000                      0                26913       -0.061     -126.959                  12220                26913        1.958        0.000                       0                 20210  
+clk                 0.273        0.000                      0                27356       -0.061     -125.479                  12082                27356        1.958        0.000                       0                 20530  
 
 
 ------------------------------------------------------------------------------------------------
@@ -193,23 +193,23 @@ Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing 
 From Clock:  clk
   To Clock:  clk
 
-Setup :            0  Failing Endpoints,  Worst Slack        0.277ns,  Total Violation        0.000ns
-Hold  :        12220  Failing Endpoints,  Worst Slack       -0.061ns,  Total Violation     -126.959ns
+Setup :            0  Failing Endpoints,  Worst Slack        0.273ns,  Total Violation        0.000ns
+Hold  :        12082  Failing Endpoints,  Worst Slack       -0.061ns,  Total Violation     -125.479ns
 PW    :            0  Failing Endpoints,  Worst Slack        1.958ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
 
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             0.277ns  (required time - arrival time)
-  Source:                 u_book/ask_lv_reg[cnt][2]_rep__1/C
+Slack (MET) :             0.273ns  (required time - arrival time)
+  Source:                 u_book/ask_lv_reg[cnt][2]_rep__3/C
                             (rising edge-triggered cell FDCE clocked by clk  {rise@0.000ns fall@2.500ns period=5.000ns})
   Destination:            u_strategy/u_ofimm/pl_r_reg[32]/D
                             (rising edge-triggered cell FDCE clocked by clk  {rise@0.000ns fall@2.500ns period=5.000ns})
   Path Group:             clk
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            5.000ns  (clk rise@5.000ns - clk rise@0.000ns)
-  Data Path Delay:        4.605ns  (logic 1.646ns (35.744%)  route 2.959ns (64.256%))
+  Data Path Delay:        4.609ns  (logic 1.646ns (35.713%)  route 2.963ns (64.287%))
   Logic Levels:           20  (CARRY8=11 LUT2=1 LUT3=2 LUT4=1 LUT5=3 LUT6=2)
   Clock Path Skew:        -0.008ns (DCD - SCD + CPR)
     Destination Clock Delay (DCD):    0.020ns = ( 5.020 - 5.000 ) 
@@ -226,77 +226,77 @@ Slack (MET) :             0.277ns  (required time - arrival time)
   -------------------------------------------------------------------    -------------------
                          (clock clk rise edge)        0.000     0.000 r  
                                                       0.000     0.000 r  clk (IN)
-                         net (fo=20214, unset)        0.028     0.028    u_book/clk
-                         FDCE                                         r  u_book/ask_lv_reg[cnt][2]_rep__1/C
+                         net (fo=20534, unset)        0.028     0.028    u_book/clk
+                         FDCE                                         r  u_book/ask_lv_reg[cnt][2]_rep__3/C
   -------------------------------------------------------------------    -------------------
-                         FDCE (Prop_FDCE_C_Q)         0.077     0.105 r  u_book/ask_lv_reg[cnt][2]_rep__1/Q
-                         net (fo=102, unplaced)       0.187     0.292    u_book/ask_lv_reg[cnt][2]_rep__1_n_0
-                         LUT3 (Prop_LUT3_I0_O)        0.090     0.382 f  u_book/ask_lv[cnt][2]_i_7/O
-                         net (fo=97, unplaced)        0.282     0.664    u_book/ask_lv_reg[cnt][2]_rep__1_1
-                         LUT5 (Prop_LUT5_I3_O)        0.070     0.734 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_132/O
-                         net (fo=1, unplaced)         0.257     0.991    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_132_n_0
+                         FDCE (Prop_FDCE_C_Q)         0.077     0.105 r  u_book/ask_lv_reg[cnt][2]_rep__3/Q
+                         net (fo=121, unplaced)       0.191     0.296    u_book/ask_lv_reg[cnt][2]_rep__3_n_0
+                         LUT3 (Prop_LUT3_I0_O)        0.090     0.386 f  u_book/ask_lv[cnt][2]_i_5/O
+                         net (fo=97, unplaced)        0.282     0.668    u_book/ask_lv_reg[cnt][2]_rep__3_0
+                         LUT5 (Prop_LUT5_I3_O)        0.070     0.738 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_133/O
+                         net (fo=1, unplaced)         0.257     0.995    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_133_n_0
                          CARRY8 (Prop_CARRY8_DI[0]_CO[7])
-                                                      0.140     1.131 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_91/CO[7]
-                         net (fo=1, unplaced)         0.005     1.136    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_91_n_0
+                                                      0.140     1.135 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_92/CO[7]
+                         net (fo=1, unplaced)         0.005     1.140    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_92_n_0
                          CARRY8 (Prop_CARRY8_CI_CO[7])
-                                                      0.022     1.158 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_73/CO[7]
-                         net (fo=64, unplaced)        0.320     1.478    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_73_n_0
-                         LUT5 (Prop_LUT5_I0_O)        0.038     1.516 r  u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_26/O
-                         net (fo=1, unplaced)         0.244     1.760    u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_26_n_0
+                                                      0.022     1.162 r  u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_74/CO[7]
+                         net (fo=64, unplaced)        0.320     1.482    u_book/taps_reg[2][32]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_74_n_0
+                         LUT5 (Prop_LUT5_I0_O)        0.038     1.520 r  u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_26/O
+                         net (fo=1, unplaced)         0.244     1.764    u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_26_n_0
                          CARRY8 (Prop_CARRY8_DI[0]_CO[7])
-                                                      0.140     1.900 r  u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/CO[7]
-                         net (fo=1, unplaced)         0.005     1.905    u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18_n_0
+                                                      0.140     1.904 r  u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/CO[7]
+                         net (fo=1, unplaced)         0.005     1.909    u_book/taps_reg[2][15]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18_n_0
                          CARRY8 (Prop_CARRY8_CI_CO[7])
-                                                      0.022     1.927 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/CO[7]
-                         net (fo=1, unplaced)         0.005     1.932    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18_n_0
+                                                      0.022     1.931 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/CO[7]
+                         net (fo=1, unplaced)         0.005     1.936    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18_n_0
                          CARRY8 (Prop_CARRY8_CI_O[4])
-                                                      0.086     2.018 f  u_book/taps_reg[2][31]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/O[4]
-                         net (fo=2, unplaced)         0.204     2.222    u_book/u_strategy/u_ofimm/ofi_sum3[20]
-                         LUT6 (Prop_LUT6_I2_O)        0.038     2.260 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_4/O
-                         net (fo=2, unplaced)         0.197     2.457    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_4_n_0
-                         LUT6 (Prop_LUT6_I0_O)        0.037     2.494 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_12/O
-                         net (fo=1, unplaced)         0.029     2.523    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_12_n_0
+                                                      0.086     2.022 f  u_book/taps_reg[2][31]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_18/O[4]
+                         net (fo=2, unplaced)         0.204     2.226    u_book/u_strategy/u_ofimm/ofi_sum3[20]
+                         LUT6 (Prop_LUT6_I2_O)        0.038     2.264 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_4/O
+                         net (fo=2, unplaced)         0.197     2.461    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_4_n_0
+                         LUT6 (Prop_LUT6_I0_O)        0.037     2.498 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_12/O
+                         net (fo=1, unplaced)         0.029     2.527    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_12_n_0
                          CARRY8 (Prop_CARRY8_S[5]_CO[7])
-                                                      0.166     2.689 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1/CO[7]
-                         net (fo=1, unplaced)         0.005     2.694    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1_n_0
+                                                      0.166     2.693 r  u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1/CO[7]
+                         net (fo=1, unplaced)         0.005     2.698    u_book/taps_reg[2][23]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1_n_0
                          CARRY8 (Prop_CARRY8_CI_O[4])
-                                                      0.086     2.780 r  u_book/taps_reg[2][31]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1/O[4]
-                         net (fo=3, unplaced)         0.210     2.990    u_strategy/u_ofimm/ofi_sum2[28]
-                         LUT4 (Prop_LUT4_I2_O)        0.038     3.028 r  u_strategy/u_ofimm/ofi_sum[31]_i_4/O
-                         net (fo=2, unplaced)         0.197     3.225    u_strategy/u_ofimm/ofi_sum[31]_i_4_n_0
-                         LUT5 (Prop_LUT5_I0_O)        0.037     3.262 r  u_strategy/u_ofimm/ofi_sum[31]_i_12/O
-                         net (fo=1, unplaced)         0.029     3.291    u_strategy/u_ofimm/ofi_sum[31]_i_12_n_0
+                                                      0.086     2.784 r  u_book/taps_reg[2][31]_srl6_u_strategy_u_ofimm_taps_reg_c_102_i_1/O[4]
+                         net (fo=3, unplaced)         0.210     2.994    u_strategy/u_ofimm/ofi_sum2[28]
+                         LUT4 (Prop_LUT4_I2_O)        0.038     3.032 r  u_strategy/u_ofimm/ofi_sum[31]_i_4__0/O
+                         net (fo=2, unplaced)         0.197     3.229    u_strategy/u_ofimm/ofi_sum[31]_i_4__0_n_0
+                         LUT5 (Prop_LUT5_I0_O)        0.037     3.266 r  u_strategy/u_ofimm/ofi_sum[31]_i_12__0/O
+                         net (fo=1, unplaced)         0.029     3.295    u_strategy/u_ofimm/ofi_sum[31]_i_12__0_n_0
                          CARRY8 (Prop_CARRY8_S[5]_CO[7])
-                                                      0.166     3.457 r  u_strategy/u_ofimm/ofi_sum_reg[31]_i_1/CO[7]
-                         net (fo=1, unplaced)         0.005     3.462    u_strategy/u_ofimm/ofi_sum_reg[31]_i_1_n_0
+                                                      0.166     3.461 r  u_strategy/u_ofimm/ofi_sum_reg[31]_i_1__0/CO[7]
+                         net (fo=1, unplaced)         0.005     3.466    u_strategy/u_ofimm/ofi_sum_reg[31]_i_1__0_n_0
                          CARRY8 (Prop_CARRY8_CI_CO[7])
-                                                      0.022     3.484 r  u_strategy/u_ofimm/ofi_sum_reg[39]_i_1/CO[7]
-                         net (fo=1, unplaced)         0.005     3.489    u_strategy/u_ofimm/ofi_sum_reg[39]_i_1_n_0
+                                                      0.022     3.488 r  u_strategy/u_ofimm/ofi_sum_reg[39]_i_1__0/CO[7]
+                         net (fo=1, unplaced)         0.005     3.493    u_strategy/u_ofimm/ofi_sum_reg[39]_i_1__0_n_0
                          CARRY8 (Prop_CARRY8_CI_O[5])
-                                                      0.116     3.605 r  u_strategy/u_ofimm/ofi_sum_reg[47]_i_2/O[5]
-                         net (fo=5, unplaced)         0.189     3.794    u_strategy/u_ofimm/ofi_sum0[45]
-                         LUT2 (Prop_LUT2_I0_O)        0.105     3.899 f  u_strategy/u_ofimm/pl_r[63]_i_22/O
-                         net (fo=1, unplaced)         0.234     4.133    u_strategy/u_ofimm/pl_r[63]_i_22_n_0
+                                                      0.116     3.609 r  u_strategy/u_ofimm/ofi_sum_reg[47]_i_2/O[5]
+                         net (fo=5, unplaced)         0.189     3.798    u_strategy/u_ofimm/ofi_sum0[45]
+                         LUT2 (Prop_LUT2_I0_O)        0.105     3.903 f  u_strategy/u_ofimm/pl_r[63]_i_22/O
+                         net (fo=1, unplaced)         0.234     4.137    u_strategy/u_ofimm/pl_r[63]_i_22_n_0
                          CARRY8 (Prop_CARRY8_DI[5]_CO[7])
-                                                      0.097     4.230 f  u_strategy/u_ofimm/pl_r_reg[63]_i_3/CO[7]
-                         net (fo=32, unplaced)        0.302     4.532    u_strategy/u_ofimm/tilt_c1
-                         LUT3 (Prop_LUT3_I0_O)        0.053     4.585 r  u_strategy/u_ofimm/pl_r[32]_i_1/O
-                         net (fo=1, unplaced)         0.048     4.633    u_strategy/u_ofimm/p_2_out[32]
+                                                      0.097     4.234 f  u_strategy/u_ofimm/pl_r_reg[63]_i_3/CO[7]
+                         net (fo=32, unplaced)        0.302     4.536    u_strategy/u_ofimm/tilt_c1
+                         LUT3 (Prop_LUT3_I0_O)        0.053     4.589 r  u_strategy/u_ofimm/pl_r[32]_i_1/O
+                         net (fo=1, unplaced)         0.048     4.637    u_strategy/u_ofimm/p_2_out[32]
                          FDCE                                         r  u_strategy/u_ofimm/pl_r_reg[32]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)        5.000     5.000 r  
                                                       0.000     5.000 r  clk (IN)
-                         net (fo=20214, unset)        0.020     5.020    u_strategy/u_ofimm/clk
+                         net (fo=20534, unset)        0.020     5.020    u_strategy/u_ofimm/clk
                          FDCE                                         r  u_strategy/u_ofimm/pl_r_reg[32]/C
                          clock pessimism              0.000     5.020    
                          clock uncertainty           -0.135     4.885    
                          FDCE (Setup_FDCE_C_D)        0.025     4.910    u_strategy/u_ofimm/pl_r_reg[32]
   -------------------------------------------------------------------
                          required time                          4.910    
-                         arrival time                          -4.633    
+                         arrival time                          -4.637    
   -------------------------------------------------------------------
-                         slack                                  0.277    
+                         slack                                  0.273    
 
 
 
@@ -329,7 +329,7 @@ Slack (VIOLATED) :        -0.061ns  (arrival time - required time)
   -------------------------------------------------------------------    -------------------
                          (clock clk rise edge)        0.000     0.000 r  
                                                       0.000     0.000 r  clk (IN)
-                         net (fo=20214, unset)        0.013     0.013    u_strategy/u_ofimm/clk
+                         net (fo=20534, unset)        0.013     0.013    u_strategy/u_ofimm/clk
                          FDCE                                         r  u_strategy/u_ofimm/num_r_reg[37]/C
   -------------------------------------------------------------------    -------------------
                          FDCE (Prop_FDCE_C_Q)         0.037     0.050 r  u_strategy/u_ofimm/num_r_reg[37]/Q
@@ -339,7 +339,7 @@ Slack (VIOLATED) :        -0.061ns  (arrival time - required time)
 
                          (clock clk rise edge)        0.000     0.000 r  
                                                       0.000     0.000 r  clk (IN)
-                         net (fo=20214, unset)        0.039     0.039    u_strategy/u_ofimm/u_div/clk
+                         net (fo=20534, unset)        0.039     0.039    u_strategy/u_ofimm/u_div/clk
                          SRLC32E                                      r  u_strategy/u_ofimm/u_div/gstage[23].nsh_reg[24][61]_srl24_u_strategy_u_mm_u_div_gstage_c_21/CLK
                          clock pessimism              0.000     0.039    
                          clock uncertainty            0.100     0.139    
