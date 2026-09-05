@@ -97,7 +97,7 @@ foreach r {rst_line_n rst_core_n rst_host_n} {
 }
 
 create_bd_port -dir I halt
-create_bd_port -dir I -from 1 -to 0 strat_sel
+create_bd_port -dir I -from 2 -to 0 strat_sel
 create_bd_port -dir O risk_reject
 create_bd_port -dir O -from 2 -to 0 risk_reason
 create_bd_port -dir O decision_overflow
