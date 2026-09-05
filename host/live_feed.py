@@ -53,6 +53,8 @@ from risk_guard import RiskConfig
 from portfolio import Portfolio
 from hft_logic import PreTradeGauntlet, HFTConfig
 from market_maker import MarketMaker, MMConfig
+from history_log import HistoryLog
+from market_quality import MarketResilience, order_to_trade_ratio
 
 log = logging.getLogger("live_feed")
 
@@ -86,8 +88,16 @@ class LiveFeed:
                  stop_loss=0.0, take_profit=0.0, cooldown_s=0.0,
                  half_spread_cents=3.0, quote_size=100, requote_s=3.0, skew=2.0,
                  max_inventory=300, max_hold_s=45.0, good_spread_cents=5.0,
-                 momentum=False, order_size=1200, size_boost=2.0, tight_spread_cents=3.0):
+                 momentum=False, order_size=1200, size_boost=2.0, tight_spread_cents=3.0,
+                 history=None):
         self.symbol    = symbol
+        # structured JSONL audit trail (see history_log.py); None = off.
+        # Fills are logged via Portfolio.on_fill (shared instance) -- this
+        # covers quotes, risk vetoes/blocks, and position snapshots, which
+        # have no other single choke point.
+        self.history         = history
+        self._last_hist_t    = 0.0    # throttle: at most one quote+snapshot write/sec
+        self.resilience      = MarketResilience()  # spread-shock/recovery tracker (market_quality.py)
         self.host      = host
         self.port      = port
         self.client_id = client_id
@@ -215,6 +225,26 @@ class LiveFeed:
                 # Schedule the async send on the running loop.
                 asyncio.ensure_future(self._send(dec))
 
+    def _log_quote_snapshot(self, bid_p, bid_s, ask_p, ask_s):
+        """Append a throttled (>=1s apart) quote + position snapshot to the
+        structured audit trail, if one is attached. Quote size lives only
+        here (Portfolio.set_quote tracks price only), so this can't be
+        folded into the Portfolio hook that already covers fills."""
+        if self.history is None:
+            return
+        now = time.time()
+        if now - self._last_hist_t < 1.0:
+            return
+        self._last_hist_t = now
+        self.history.write({"type": "quote", "symbol": self.symbol,
+                            "bid": bid_p, "bid_size": bid_s,
+                            "ask": ask_p, "ask_size": ask_s})
+        b = self.portfolio.books.get(self.symbol)
+        if b is not None:
+            self.history.write({"type": "snapshot", "symbol": self.symbol,
+                                "pos": b.pos, "realized": round(b.realized, 4),
+                                "unrealized": round(b.unrealized(), 4)})
+
     def _process(self, bid, bid_size, ask, ask_size):
         """Shared core: validate quote, run strategy. Returns BridgeDecision or None."""
         self.stats["ticks"] += 1
@@ -248,6 +278,8 @@ class LiveFeed:
             self.gauntlet.observe(self.symbol, mid)
             self.portfolio.mark_price(self.symbol, mid)
             self.portfolio.set_quote(self.symbol, bid_p, ask_p)
+            self.resilience.on_quote(bid_p, ask_p)
+            self._log_quote_snapshot(bid_p, bid_s, ask_p, ask_s)
 
         if dec is None:
             return None
@@ -272,6 +304,11 @@ class LiveFeed:
         if permitted is None:
             log.info("HFT VETO [%s]  %s %d @ %.4f  blocked by %s",
                      self.symbol, side, dec.size, dec.price / 1e4, reason)
+            if self.history is not None:
+                self.history.write({"type": "risk", "symbol": self.symbol,
+                                    "stage": "gauntlet", "reason": reason,
+                                    "action": dec.action, "price": dec.price,
+                                    "size": dec.size})
             return None
         if permitted.size != dec.size:
             log.info("HFT RESIZE [%s]  %s %d -> %d shares (gross-exposure cap)",
@@ -352,6 +389,11 @@ class LiveFeed:
         if not allowed:
             log.warning("RISK BLOCK  %s size=%d price=%.4f  reason=%s",
                         action_str, bdec.size, price_usd, reason)
+            if self.history is not None:
+                self.history.write({"type": "risk", "symbol": self.symbol,
+                                    "stage": "risk_guard", "reason": reason,
+                                    "action": bdec.action, "price": bdec.price_ticks,
+                                    "size": bdec.size})
             return
         self.bridge.risk.record_fill(bdec.action, bdec.size)
         log.info("ORDER  %s %d @ $%.4f", action_str, bdec.size, price_usd)
@@ -968,14 +1010,21 @@ def main():
     p.add_argument('--order-size',  type=int, default=1200, help='shares per momentum buy (>1000)')
     p.add_argument('--size-boost',  type=float, default=2.0, help='multiply order size when the spread is tight (good immediate fill)')
     p.add_argument('--tight-spread-cents', type=float, default=3.0, help='spread <= this (cents) counts as a tight/good spread -> size up')
+    p.add_argument('--history-path', default='../reports/history.jsonl',
+                   help='structured JSONL audit log path (quotes/fills/risk/position), relative to host/')
+    p.add_argument('--no-history', action='store_true',
+                   help='disable the structured audit log (on by default for every live_feed.py run)')
     args = p.parse_args()
 
     symbols = resolve_symbols(args)
 
+    history = None if args.no_history else HistoryLog(
+        os.path.join(os.path.dirname(__file__), args.history_path))
+
     # ONE shared portfolio + ONE shared pre-trade gauntlet across all symbols, so
     # exposure limits, the kill switch, and the funnel are firm-wide (the gauntlet
     # keeps per-symbol state internally, keyed by symbol).
-    portfolio = Portfolio(fee_bps=args.fee_bps)
+    portfolio = Portfolio(fee_bps=args.fee_bps, history=history)
     gauntlet  = PreTradeGauntlet(portfolio, HFTConfig(fee_bps=args.fee_bps,
                                                       min_edge_ticks=args.min_edge,
                                                       min_profit_ticks=args.min_profit_ticks))
@@ -1001,7 +1050,8 @@ def main():
                       max_inventory=args.max_inventory, max_hold_s=args.max_hold,
                       good_spread_cents=args.good_spread_cents,
                       momentum=args.momentum, order_size=args.order_size,
-                      size_boost=args.size_boost, tight_spread_cents=args.tight_spread_cents)
+                      size_boost=args.size_boost, tight_spread_cents=args.tight_spread_cents,
+                      history=history)
              for i, sym in enumerate(symbols)]
 
     # live monitor plumbing: capture logs + write run_state.json each second
@@ -1259,6 +1309,9 @@ def _write_live_state(portfolio, gauntlet, feeds, meta, logring, control=None):
         meta["lat_seen"] = 0                     # samples consumed into the series so far
         meta["events"] = deque(maxlen=40)
         meta["was_halted"] = False
+        # per-symbol (timestamp, cumulative_tick_count) samples, ~1/writer-cycle,
+        # for order_to_trade_ratio's rolling tick count (see market_quality.py)
+        meta["otr_ticks"] = {f.symbol: deque(maxlen=65) for f in feeds}
         meta["events"].appendleft({"time": time.strftime("%H:%M:%S"),
                                    "msg": "session started · source=%s mode=%s (%s)" % (
                                        meta.get("source", "?"), meta["mode"],
@@ -1287,6 +1340,23 @@ def _write_live_state(portfolio, gauntlet, feeds, meta, logring, control=None):
                                    "msg": "KILL SWITCH tripped: %s" % portfolio.halt_reason,
                                    "level": "alert"})
     meta["was_halted"] = portfolio.halted
+
+    # market-quality: resilience (spread-shock recovery) + order-to-trade ratio
+    # per symbol (see market_quality.py). OTR needs a ROLLING tick count, not
+    # the cumulative one in f.stats["ticks"] -- sample it once per writer
+    # cycle into meta["otr_ticks"], same lazy-accumulate pattern as meta["series"].
+    now_ts = time.time()
+    market_quality = {}
+    for f in feeds:
+        hist = meta["otr_ticks"].setdefault(f.symbol, deque(maxlen=65))
+        hist.append((now_ts, f.stats["ticks"]))
+        ticks_in_window = hist[-1][1] - hist[0][1]
+        trades_in_window = sum(1 for t in portfolio.trades
+                               if t["symbol"] == f.symbol and t["t"] >= now_ts - 60.0)
+        market_quality[f.symbol] = {
+            **f.resilience.value(),
+            "otr": order_to_trade_ratio(ticks_in_window, trades_in_window),
+        }
 
     # real config read straight off the live objects (strategy / maker / portfolio)
     strat = feeds[0].strategy if feeds else None
@@ -1339,6 +1409,7 @@ def _write_live_state(portfolio, gauntlet, feeds, meta, logring, control=None):
             for t in portfolio.trades[-25:][::-1]
         ],
         "n_trades": len(portfolio.trades),
+        "market_quality": market_quality,
         "funnel": dict(gauntlet.stats),
         "latency": {
             "n": len(lat),

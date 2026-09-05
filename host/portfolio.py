@@ -48,7 +48,8 @@ class SymbolBook:
 
 class Portfolio:
     def __init__(self, max_gross_notional_usd: float = 2_000_000.0,
-                 daily_loss_limit_usd: float = 10_000.0, fee_bps: float = 1.0):
+                 daily_loss_limit_usd: float = 10_000.0, fee_bps: float = 1.0,
+                 history=None):
         self.books: dict[str, SymbolBook] = {}
         self.max_gross_notional = max_gross_notional_usd
         self.daily_loss_limit = daily_loss_limit_usd
@@ -60,6 +61,10 @@ class Portfolio:
         self.equity_curve = []        # equity (realized+unreal) after each fill
         self.realized_curve = []      # realized-only PnL after each fill
         self.trades = []              # every fill, for the live monitor
+        # optional HistoryLog (see history_log.py) -- appends every fill to a
+        # structured, durable JSONL audit trail. None (default) = off, so
+        # backtest.py's many synthetic Portfolio() instances stay unaffected.
+        self.history = history
 
     def _book(self, symbol: str) -> SymbolBook:
         return self.books.setdefault(symbol, SymbolBook())
@@ -144,7 +149,7 @@ class Portfolio:
         self._check_kill()
         self.equity_curve.append(self.equity())
         self.realized_curve.append(round(self.realized(), 2))
-        self.trades.append({
+        trade = {
             "t": time.time(), "symbol": symbol,
             "side": "BUY" if action == 0 else "SELL",
             "size": size, "price": round(price, 4),
@@ -152,7 +157,10 @@ class Portfolio:
             "pnl": round(b.realized - realized_before, 2),   # realized on THIS fill
             "fee": round(fee, 4),
             "slip": round(slip, 4) if slip is not None else None,
-        })
+        }
+        self.trades.append(trade)
+        if self.history is not None:
+            self.history.write({"type": "fill", "ts": trade["t"], **trade})
 
     # -- aggregate views ---------------------------------------------------
     def realized(self) -> float:

@@ -1,0 +1,6 @@
+# host/coint_utils.py (pairs trading: Engle-Granger cointegration test, ADF)
+# numpy/pandas are already present transitively in this project's venv but
+# unused elsewhere in host/; listed here since coint_utils.py imports numpy
+# directly. scipy comes in as a statsmodels dependency.
+statsmodels
+numpy

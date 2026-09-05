@@ -65,7 +65,15 @@ class CryptoRiskConfig:
     symbol:             str   = "BTC/USD"
     qty_per_lot:        float = 0.0001   # base-asset qty for one RTL lot (100 "shares")
     max_notional_usd:   float = 10_000.0 # per order
-    max_position_usd:   float = 10_000.0 # absolute exposure
+    max_position_usd:   float = 10_000.0 # absolute exposure, WHOLE BOOK (every strategy combined)
+    # Absolute exposure, ONE strategy. The cap above is shared: several
+    # strategies run concurrently against this bridge (StrategyBook), and
+    # without a per-strategy cap too, a single misbehaving strategy can build
+    # a position that alone consumes the entire book's exposure budget,
+    # starving (or masking risk from) every other strategy sharing this
+    # bridge. Mirrors max_orders_per_sec, which is already split per rate_key
+    # for the identical reason (see _check's rate-limit comment).
+    max_strategy_position_usd: float = 4_000.0
     max_orders_per_sec: int   = 2
     fat_finger_pct:     float = 2.0      # reject a price this far from the last seen
     min_qty:            float = 0.0001   # Alpaca BTC/USD step
@@ -84,7 +92,8 @@ class AlpacaBridge:
         self._key    = os.environ.get("APCA_API_KEY_ID")
         self._secret = os.environ.get("APCA_API_SECRET_KEY")
 
-        self._position_qty = 0.0     # signed, base asset
+        self._position_qty = 0.0     # signed, base asset -- WHOLE BOOK
+        self._strategy_position_qty = {}  # rate_key -> signed base-asset qty, ONE strategy
         self._last_price   = None
         self._order_times  = {}      # rate_key -> deque of send times
         self._sent         = 0
@@ -127,6 +136,16 @@ class AlpacaBridge:
             return False, (f"projected exposure ${proj:,.2f} > cap "
                            f"${self.cfg.max_position_usd:,.2f}")
 
+        # Per-strategy exposure cap -- see max_strategy_position_usd's comment.
+        # Keyed the same way as the rate limiter (rate_key = strategy name),
+        # so one strategy's build-up can never eat another's budget even while
+        # both stay under the whole-book cap above.
+        strat_qty  = self._strategy_position_qty.get(rate_key, 0.0)
+        strat_proj = abs((strat_qty + signed) * price_usd)
+        if strat_proj > self.cfg.max_strategy_position_usd:
+            return False, (f"{rate_key}: projected exposure ${strat_proj:,.2f} > "
+                           f"per-strategy cap ${self.cfg.max_strategy_position_usd:,.2f}")
+
         if self._last_price is not None and self._last_price > 0:
             drift = abs(price_usd - self._last_price) / self._last_price * 100.0
             if drift > self.cfg.fat_finger_pct:
@@ -146,6 +165,13 @@ class AlpacaBridge:
 
         return True, ""
 
+    def _track_position(self, rate_key: str, signed: float):
+        """Update both the whole-book and the per-strategy running position.
+        Called with a NEGATED signed qty to roll back a rejected order."""
+        self._position_qty += signed
+        self._strategy_position_qty[rate_key] = \
+            self._strategy_position_qty.get(rate_key, 0.0) + signed
+
     # ------------------------------------------------------------------ send
     async def send_decision(self, dec: Decision) -> bool:
         price_usd = dec.price_ticks / TICKS_PER_USD
@@ -163,7 +189,7 @@ class AlpacaBridge:
 
         self._order_times.setdefault("async", deque(maxlen=64)).append(time.time())
         self._last_price = price_usd
-        self._position_qty += qty if side == "BUY" else -qty
+        self._track_position("async", qty if side == "BUY" else -qty)
         self._sent += 1
 
         notional = qty * price_usd
@@ -187,7 +213,7 @@ class AlpacaBridge:
             return True
         except Exception as e:
             log.error("Order rejected by Alpaca: %s", e)
-            self._position_qty -= qty if side == "BUY" else -qty   # roll back
+            self._track_position("async", -(qty if side == "BUY" else -qty))  # roll back
             self._sent -= 1
             return False
 
@@ -209,7 +235,7 @@ class AlpacaBridge:
 
         self._order_times.setdefault(rate_key, deque(maxlen=64)).append(time.time())
         self._last_price = price_usd
-        self._position_qty += qty if side == "BUY" else -qty
+        self._track_position(rate_key, qty if side == "BUY" else -qty)
         self._sent += 1
 
         if self.dry_run:
@@ -226,7 +252,7 @@ class AlpacaBridge:
             order = self.client.submit_order(req)
             return True, f"submitted {order.id}"
         except Exception as e:
-            self._position_qty -= qty if side == "BUY" else -qty
+            self._track_position(rate_key, -(qty if side == "BUY" else -qty))
             self._sent -= 1
             log.error("Order rejected by Alpaca: %s", e)
             return False, f"rejected: {e}"
@@ -265,6 +291,11 @@ class AlpacaBridge:
             "position_qty": round(self._position_qty, 8),
             "position_usd": round(self._position_qty * (self._last_price or 0), 2),
             "last_price":   self._last_price,
+            "strategy_position_usd": {
+                k: round(v * (self._last_price or 0), 2)
+                for k, v in self._strategy_position_qty.items()
+            },
+            "max_strategy_position_usd": self.cfg.max_strategy_position_usd,
         }
 
 
