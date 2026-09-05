@@ -7,6 +7,7 @@ threshold, and reset the kill switch — all live. Dependency-free (stdlib only)
 
   GET  /                 -> reports/live.html
   GET  /run_state.json   -> current live state (written each ~0.5 s)
+  GET  /metrics          -> Prometheus text-exposition format (see render_prometheus)
   GET  /<file>           -> other files under reports/
   POST /control          -> {"cmd": "...", ...}  (see Controller.command)
 
@@ -39,6 +40,7 @@ from strategy_sw import SoftwareStrategy
 from strategy_registry import StrategyBook, AVAILABLE as STRATS_AVAILABLE
 from crypto_feed import CryptoFeed, TICKS_PER_USD as FEED_TICKS, SIZE_SCALE
 from alpaca_bridge import AlpacaBridge, CryptoRiskConfig, Decision as BrDecision
+from market_quality import MarketResilience, order_to_trade_ratio
 
 FPGA_NS = 205
 MAG7 = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"]
@@ -64,6 +66,12 @@ class Controller:
         self._rng = random.Random(seed)
         self._mid = {s: 100.0 + (sum(map(ord, s)) % 120) for s in self.symbols}  # per-symbol price
         self._peak = {}          # per-symbol peak PnL, for drawdown
+        # market-quality (see market_quality.py): spread-shock resilience tracker
+        # and a rolling (timestamp, cumulative_tick_count) sample history per
+        # symbol, sampled once per state() call for order_to_trade_ratio.
+        self._resilience = {s: MarketResilience() for s in self.symbols}
+        self._tick_count = {s: 0 for s in self.symbols}
+        self._otr_ticks  = {s: deque(maxlen=130) for s in self.symbols}  # ~65s @ 0.5s writer cadence
         self._strats = {}
         self.lat_samples = deque(maxlen=2000)
         self.lat_sum_ns = 0            # cumulative SW compute time (for time-saved)
@@ -198,6 +206,8 @@ class Controller:
         mid = (bp + ap) // 2
         self.portfolio.mark_price(sym, mid)
         self.portfolio.set_quote(sym, bp, ap)
+        self._resilience[sym].on_quote(bp, ap)
+        self._tick_count[sym] = self._tick_count.get(sym, 0) + 1
         if self.portfolio.halted:
             return
         if self.mode == "taker":
@@ -363,6 +373,9 @@ class Controller:
                     return {"ok": False, "error": "already trading %s" % sym}
                 self.symbols.append(sym)
                 self._mid[sym] = 100.0 + (sum(map(ord, sym)) % 120)
+                self._resilience[sym] = MarketResilience()
+                self._tick_count[sym] = 0
+                self._otr_ticks[sym] = deque(maxlen=130)
                 self.event("added symbol %s" % sym)
             elif cmd == "remove_symbol":
                 sym = str(data.get("value", "")).strip().upper()
@@ -396,6 +409,21 @@ class Controller:
         with self.lock:
             lat = list(self.lat_samples)
             trades = list(pf.trades)
+        # market-quality (see market_quality.py) -- sample the rolling tick
+        # count once per state() call (this project's writer cadence), same
+        # pattern live_feed.py's _write_live_state uses for its own OTR.
+        now_ts = time.time()
+        market_quality = {}
+        for sym in self.symbols:
+            hist = self._otr_ticks.setdefault(sym, deque(maxlen=130))
+            hist.append((now_ts, self._tick_count.get(sym, 0)))
+            ticks_in_window = hist[-1][1] - hist[0][1]
+            trades_in_window = sum(1 for t in trades
+                                   if t["symbol"] == sym and t["t"] >= now_ts - 60.0)
+            market_quality[sym] = {
+                **self._resilience[sym].value(),
+                "otr": order_to_trade_ratio(ticks_in_window, trades_in_window),
+            }
         def pct(p):
             return int(sorted(lat)[min(len(lat) - 1, int(p * len(lat)))]) if lat else 0
         return {
@@ -421,6 +449,7 @@ class Controller:
                        "active": s in self.symbols}
                       for s, b in sorted(pf.books.items())],
             "stats": pf.trade_stats(),
+            "market_quality": market_quality,
             "orders": {"fill": len(trades)},     # sim: every recorded trade is a fill
             "trades": [{"time": time.strftime("%H:%M:%S", time.localtime(t["t"])),
                         "symbol": t["symbol"], "side": t["side"], "size": t["size"],
@@ -456,6 +485,80 @@ class Controller:
                 "totals":    self.strategy_book.totals(self.crypto_mark),
             },
         }
+
+
+def _prom_escape(v) -> str:
+    return str(v).replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n')
+
+
+def render_prometheus(state: dict) -> str:
+    """Render the same numbers the live dashboard shows in Prometheus text
+    exposition format (https://prometheus.io/docs/instrumenting/exposition_formats/),
+    so a Prometheus server can scrape /metrics for long-term retention, historical
+    Grafana graphing, and alerting rules -- none of which the in-memory
+    run_state.json (polled, no history) gives you. Complements that dashboard,
+    doesn't replace it: the live page is still the fast, no-setup view."""
+    lines = []
+    emitted_help = set()
+
+    def gauge(name, value, help_text, labels=None):
+        if value is None:
+            return
+        labels_str = ""
+        if labels:
+            labels_str = "{" + ",".join(f'{k}="{_prom_escape(v)}"' for k, v in labels.items()) + "}"
+        if name not in emitted_help:
+            lines.append(f"# HELP {name} {help_text}")
+            lines.append(f"# TYPE {name} gauge")
+            emitted_help.add(name)
+        lines.append(f"{name}{labels_str} {value}")
+
+    lat = state["latency"]
+    lines.append("# HELP hft_signal_latency_ns Software tick-to-signal latency distribution")
+    lines.append("# TYPE hft_signal_latency_ns summary")
+    for q, key in (("0.5", "p50_ns"), ("0.9", "p90_ns"), ("0.99", "p99_ns")):
+        lines.append(f'hft_signal_latency_ns{{quantile="{q}"}} {lat[key]}')
+    lines.append(f"hft_signal_latency_ns_sum {lat['sum_ns']}")
+    lines.append(f"hft_signal_latency_ns_count {lat['n']}")
+
+    gauge("hft_signal_latency_max_ns", lat["max_ns"], "Max observed software tick-to-signal latency")
+    gauge("hft_fpga_latency_ns", lat["fpga_ns"], "Fixed FPGA decision latency, for comparison against the software path")
+
+    pnl = state["pnl"]
+    gauge("hft_pnl_realized_usd", pnl["realized"], "Realized PnL")
+    gauge("hft_pnl_unrealized_usd", pnl["unrealized"], "Unrealized PnL")
+    gauge("hft_equity_usd", pnl["equity"], "Total equity")
+    gauge("hft_net_exposure_usd", pnl["net_exposure"], "Net exposure")
+    gauge("hft_gross_exposure_usd", pnl["gross_exposure"], "Gross exposure")
+
+    gauge("hft_trades_total", state["n_trades"], "Total trades recorded")
+    gauge("hft_orders_fill_total", state["orders"]["fill"], "Total fills")
+    gauge("hft_uptime_seconds", state["status"]["uptime_s"], "Server uptime")
+    gauge("hft_halted", 1 if state["status"]["halted"] else 0, "1 if the kill switch has halted trading, else 0")
+
+    for b in state["books"]:
+        labels = {"symbol": b["symbol"]}
+        gauge("hft_book_position", b["pos"], "Current position (shares/units)", labels)
+        gauge("hft_book_unrealized_usd", b["unrealized"], "Per-symbol unrealized PnL", labels)
+        gauge("hft_book_realized_usd", b["realized"], "Per-symbol realized PnL", labels)
+
+    for stage, count in state["funnel"].items():
+        gauge("hft_gauntlet_stage_total", count, "Pre-trade risk gauntlet rejection counts by stage", {"stage": stage})
+
+    crypto = state["crypto"]
+    gauge("hft_crypto_intents_total", crypto.get("intents", 0), "Strategy signal intents")
+    gauge("hft_crypto_routed_total", crypto.get("routed", 0), "Intents routed to the broker")
+    gauge("hft_crypto_rejected_total", crypto.get("rejected", 0), "Intents rejected pre-trade")
+
+    for row in state["strategies"]["rows"]:
+        name = row.get("name", "unknown")
+        labels = {"strategy": name}
+        for k, v in row.items():
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                continue
+            gauge(f"hft_strategy_{k}", v, f"Per-strategy '{k}' (see strategy_registry.Leg.stats)", labels)
+
+    return "\n".join(lines) + "\n"
 
 
 def _sim_loop(ctrl):
@@ -497,7 +600,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = "/live.html"
         if self.path.split("?")[0] == "/trades.csv":
             return self._send_csv()
+        if self.path.split("?")[0] == "/metrics":
+            return self._send_metrics()
         return super().do_GET()
+    def _send_metrics(self):
+        body = render_prometheus(self.ctrl.state()).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; version=0.0.4")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     def _send_csv(self):
         rows = ["time,symbol,side,size,price,pnl,fee,lat_ns"]
         for t in list(self.ctrl.portfolio.trades):

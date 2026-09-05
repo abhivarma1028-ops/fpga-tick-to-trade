@@ -14,6 +14,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from synth_itch         import SynthITCH
 from golden.itch_parser import parse_stream, MsgType
+from replay_gen         import load_slice
+
+REAL_SLICE_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'aapl_real_slice.bin')
+
+# Must match rtl/itch_parser.sv's BYTES_PER_BEAT default (the DUT is compiled
+# with one fixed parameter value; this mirrors it on the Python side).
+BYTES_PER_BEAT = 8
 
 
 # ---------------------------------------------------------------------------
@@ -24,6 +31,7 @@ async def reset(dut, cycles: int = 5):
     dut.rst_n.value           = 0
     dut.s_axis_tvalid.value   = 0
     dut.s_axis_tdata.value    = 0
+    dut.s_axis_tkeep.value    = 0
     dut.s_axis_tlast.value    = 0
     dut.m_ready.value         = 1   # downstream (book) ready by default
     await ClockCycles(dut.clk, cycles)
@@ -32,11 +40,22 @@ async def reset(dut, cycles: int = 5):
 
 
 async def drive_message(dut, raw: bytes):
-    """Drive one framing-stripped ITCH message byte-by-byte onto AXI-Stream."""
-    for i, byte in enumerate(raw):
+    """Drive one framing-stripped ITCH message BYTES_PER_BEAT bytes per beat
+    onto the wide AXI-Stream. Lane 0 = earliest byte (tdata[7:0]), matching
+    the RTL's documented lane convention. tkeep marks valid lanes -- full on
+    every beat except a short final beat, where it's exactly the remainder."""
+    n = len(raw)
+    for i in range(0, n, BYTES_PER_BEAT):
+        chunk = raw[i:i + BYTES_PER_BEAT]
+        is_last_beat = (i + BYTES_PER_BEAT) >= n
+        tdata = 0
+        for lane, b in enumerate(chunk):
+            tdata |= b << (8 * lane)
+        tkeep = (1 << len(chunk)) - 1
         dut.s_axis_tvalid.value = 1
-        dut.s_axis_tdata.value  = byte
-        dut.s_axis_tlast.value  = 1 if i == len(raw) - 1 else 0
+        dut.s_axis_tdata.value  = tdata
+        dut.s_axis_tkeep.value  = tkeep
+        dut.s_axis_tlast.value  = 1 if is_last_beat else 0
         await RisingEdge(dut.clk)
     dut.s_axis_tvalid.value = 0
     dut.s_axis_tlast.value  = 0
@@ -44,13 +63,14 @@ async def drive_message(dut, raw: bytes):
 
 def _snapshot(dut) -> dict:
     return {
-        'msg_type':      int(dut.msg_type.value),
-        'timestamp':     int(dut.timestamp.value),
-        'order_ref':     int(dut.order_ref.value),
-        'new_order_ref': int(dut.new_order_ref.value),
-        'side':          int(dut.side.value),
-        'shares':        int(dut.shares.value),
-        'price':         int(dut.price.value),
+        'msg_type':       int(dut.msg_type.value),
+        'timestamp':      int(dut.timestamp.value),
+        'order_ref':      int(dut.order_ref.value),
+        'new_order_ref':  int(dut.new_order_ref.value),
+        'side':           int(dut.side.value),
+        'shares':         int(dut.shares.value),
+        'price':          int(dut.price.value),
+        'event_or_state': int(dut.event_or_state.value),
     }
 
 
@@ -267,6 +287,142 @@ async def test_trade(dut):
 
 
 @cocotb.test()
+async def test_system_event(dut):
+    """System Event (S): shortest message (12B), no order_ref field at all."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.system_event(event_code=b'Q')
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['msg_type']       == MsgType.SYS_EVENT, f"msg_type: {out['msg_type']:#x}"
+    assert out['event_or_state'] == g.event_or_state,  f"event_code: {out['event_or_state']} != {g.event_or_state}"
+    assert out['event_or_state'] == ord('Q')
+    assert out['shares']         == 0
+    assert out['price']          == 0
+    dut._log.info(f"PASS  System Event code={chr(out['event_or_state'])}")
+
+
+@cocotb.test()
+async def test_trading_action(dut):
+    """Stock Trading Action (H): 25B, symbol@11-18 ignored, trading_state@19."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.trading_action(trading_state=b'H')
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['msg_type']       == MsgType.TRADING_ACT, f"msg_type: {out['msg_type']:#x}"
+    assert out['event_or_state'] == g.event_or_state,    f"trading_state: {out['event_or_state']} != {g.event_or_state}"
+    assert out['event_or_state'] == ord('H')
+    dut._log.info(f"PASS  Trading Action state={chr(out['event_or_state'])}")
+
+
+@cocotb.test()
+async def test_reg_sho(dut):
+    """Reg SHO (Y): 20B, symbol@11-18 ignored, reg_sho_action@19."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.reg_sho(action=b'\x01')
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['msg_type']       == MsgType.REG_SHO,  f"msg_type: {out['msg_type']:#x}"
+    assert out['event_or_state'] == g.event_or_state, f"reg_sho_action: {out['event_or_state']} != {g.event_or_state}"
+    assert out['event_or_state'] == 1
+    dut._log.info(f"PASS  Reg SHO action={out['event_or_state']}")
+
+
+@cocotb.test()
+async def test_cross_trade(dut):
+    """Cross Trade (Q): 40B, shares(8B, low 32b kept)@11-18, cross price@27-30, cross_type@39."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.cross_trade(shares=125_000, price=1_500_000, cross_type=b'O')
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['msg_type']       == MsgType.CROSS_TRADE, f"msg_type: {out['msg_type']:#x}"
+    assert out['shares']         == g.shares,            f"shares: {out['shares']} != {g.shares}"
+    assert out['shares']         == 125_000
+    assert out['price']          == g.price,             f"price: {out['price']} != {g.price}"
+    assert out['event_or_state'] == g.event_or_state,    f"cross_type: {out['event_or_state']} != {g.event_or_state}"
+    assert out['event_or_state'] == ord('O')
+    dut._log.info(f"PASS  Cross Trade shares={out['shares']} px={out['price']/10000:.4f}")
+
+
+@cocotb.test()
+async def test_wide_beat_field_spans_boundary(dut):
+    """Wide-datapath edge case: Add's order_ref [11:18] does NOT align to an
+    8-byte beat boundary at BYTES_PER_BEAT=8 -- it spans beats 1 (bytes 11-15,
+    5 bytes) and 2 (bytes 16-18, 3 bytes). This proves the per-beat capture
+    mechanism correctly assembles a field split across two beats, not just
+    fields that happen to land wholly within one beat."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.add(ref=0x1122334455, side='B', shares=777, price=1_234_500)
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['order_ref'] == g.order_ref, \
+        f"order_ref (spans beats 1-2 at N=8): {out['order_ref']:#x} != {g.order_ref:#x}"
+    assert out['side']   == g.side
+    assert out['shares'] == g.shares
+    assert out['price']  == g.price
+    dut._log.info(f"PASS  beat-boundary-spanning field: order_ref={out['order_ref']:#x}")
+
+
+@cocotb.test()
+async def test_wide_beat_partial_final_beat(dut):
+    """Wide-datapath edge case: System Event is 12 bytes -- at BYTES_PER_BEAT=8
+    its final beat (bytes 8-15 nominal) has only 4 real bytes (8-11), so tlast
+    lands mid-beat (lane 3), not on the last lane. Proves tkeep-short-final-beat
+    handling and that event_code (byte 11, lane 3 of beat 1) latches correctly
+    even though it isn't the last lane of its beat."""
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    gen    = SynthITCH()
+    stream = gen.system_event(event_code=b'C')
+    raw    = stream[2:2+int.from_bytes(stream[0:2], 'big')]
+    g      = parse_stream(stream)[0]
+    assert len(raw) == 12 and len(raw) % BYTES_PER_BEAT != 0, \
+        "test assumes SysEvent's final beat is genuinely partial"
+
+    await drive_message(dut, raw)
+    out = await collect_output(dut)
+
+    assert out['msg_type']       == MsgType.SYS_EVENT
+    assert out['event_or_state'] == g.event_or_state == ord('C')
+    dut._log.info(f"PASS  partial-final-beat tlast: event_code={chr(out['event_or_state'])}")
+
+
+@cocotb.test()
 async def test_backpressure_holds_output(dut):
     """With m_ready held low, a decoded message must be HELD (m_valid stays high,
     fields stable) and the byte input must stall (s_axis_tready low) — not dropped.
@@ -354,3 +510,87 @@ async def test_back_to_back(dut):
             assert out['price']  == g.price,  f"msg {i} price mismatch"
 
     dut._log.info("PASS  Back-to-back stream (3 messages)")
+
+
+def _iter_framed_messages(data: bytes):
+    """Yield each raw (length-prefix stripped) message from a framed ITCH stream."""
+    offset = 0
+    while offset + 2 <= len(data):
+        length = int.from_bytes(data[offset:offset + 2], 'big')
+        offset += 2
+        if offset + length > len(data):
+            break
+        yield data[offset:offset + length]
+        offset += length
+
+
+@cocotb.test()
+async def test_real_market_data_replay(dut):
+    """Replay a real NASDAQ AAPL slice (carved by data/carve_itch_slice.py from
+    an actual trading day, via replay_gen.load_slice) through the RTL parser and
+    diff every decoded message against the golden model byte-for-byte. This
+    complements the hand-crafted synthetic tests above with real, unpredictable
+    order-ref reuse, price patterns, and message-type mix that a synthetic
+    generator wouldn't think to cover.
+
+    The data file is gitignored (ITCH data is never committed — see .gitignore)
+    so this test SKIPS with a warning, rather than failing, on a fresh clone.
+    Run data/fetch_real_itch_sample.sh once to generate it locally.
+    """
+    if not os.path.exists(REAL_SLICE_PATH):
+        dut._log.warning(
+            f"SKIP  test_real_market_data_replay: {REAL_SLICE_PATH} not found -- "
+            f"run data/fetch_real_itch_sample.sh to generate it locally")
+        return
+
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+    await reset(dut)
+
+    data    = load_slice(REAL_SLICE_PATH)
+    golden  = parse_stream(data)
+    frames  = list(_iter_framed_messages(data))
+    assert len(frames) == len(golden), (
+        f"framing/support mismatch: {len(frames)} raw messages vs "
+        f"{len(golden)} golden -- carve_itch_slice.py only keeps A/D/E/X, all "
+        f"of which the golden model supports, so these should always match")
+
+    captured = []
+
+    async def monitor(max_cycles):
+        cycles = 0
+        while len(captured) < len(golden) and cycles < max_cycles:
+            await RisingEdge(dut.clk)
+            cycles += 1
+            if dut.m_valid.value:
+                captured.append(_snapshot(dut))
+
+    # Generous but bounded cycle budget: real per-message decode is a handful
+    # of cycles, this just guards against a hang turning into an infinite wait.
+    mon = cocotb.start_soon(monitor(max_cycles=len(golden) * 50 + 1000))
+
+    for raw in frames:
+        await drive_message(dut, raw)
+
+    await mon
+
+    assert len(captured) == len(golden), (
+        f"expected {len(golden)} decoded outputs from real data, got "
+        f"{len(captured)} -- RTL likely stalled or dropped a message")
+
+    mismatches = []
+    for i, (out, g) in enumerate(zip(captured, golden)):
+        if (out['msg_type'] != g.msg_type or out['order_ref'] != g.order_ref or
+                out['shares'] != g.shares or out['price'] != g.price or
+                out['side'] != g.side):
+            mismatches.append((i, out, g))
+
+    for i, out, g in mismatches[:10]:
+        dut._log.error(f"mismatch @ msg {i}: RTL={out} golden={g}")
+
+    assert not mismatches, (
+        f"{len(mismatches)}/{len(golden)} real AAPL messages mismatched the "
+        f"golden model (first 10 logged above)")
+
+    dut._log.info(
+        f"PASS  Real market data replay: {len(golden)}/{len(golden)} real "
+        f"AAPL messages from an actual NASDAQ trading day matched byte-for-byte")

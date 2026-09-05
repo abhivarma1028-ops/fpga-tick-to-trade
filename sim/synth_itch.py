@@ -113,6 +113,48 @@ class SynthITCH:
         body += struct.pack('>Q', match)            # match number (ignored)
         return self._frame(hdr + body)
 
+    def system_event(self, event_code: bytes = b'O', delta_ns: int = 1_000) -> bytes:
+        """System Event (S) — event_code is a single ASCII char, e.g. b'O' (Start
+        of Messages), b'S' (Start of System Hours), b'Q' (Start of Market Hours),
+        b'M' (End of Market Hours), b'E' (End of System Hours), b'C' (End of Messages)."""
+        ts   = self._tick(delta_ns)
+        hdr  = struct.pack('>BHH', 0x53, self.stock_locate, 0) + ts
+        body = event_code[:1]
+        return self._frame(hdr + body)
+
+    def trading_action(self, trading_state: bytes = b'T', delta_ns: int = 1_000) -> bytes:
+        """Stock Trading Action (H) — trading_state e.g. b'H' (halted), b'T' (trading),
+        b'Q' (quotation only), b'P' (paused). Reserved + reason bytes are zero-filled."""
+        ts   = self._tick(delta_ns)
+        hdr  = struct.pack('>BHH', 0x48, self.stock_locate, 0) + ts
+        body = self.symbol
+        body += trading_state[:1]
+        body += b'\x00'          # reserved
+        body += b'\x00' * 4      # reason (ignored)
+        return self._frame(hdr + body)
+
+    def reg_sho(self, action: bytes = b'\x01', delta_ns: int = 1_000) -> bytes:
+        """Reg SHO Short Sale Price Test Restricted Indicator (Y)."""
+        ts   = self._tick(delta_ns)
+        hdr  = struct.pack('>BHH', 0x59, self.stock_locate, 0) + ts
+        body = self.symbol
+        body += action[:1]
+        return self._frame(hdr + body)
+
+    def cross_trade(self, shares: int, price: int, match: int = 0,
+                     cross_type: bytes = b'O', delta_ns: int = 1_000) -> bytes:
+        """Cross Trade (Q) — auction/cross print. shares is the full matched
+        cross volume (8-byte field on the wire; the parser keeps the low 32 bits).
+        cross_type e.g. b'O' (opening), b'C' (closing), b'H' (halt/IPO), b'I' (intraday)."""
+        ts   = self._tick(delta_ns)
+        hdr  = struct.pack('>BHH', 0x51, self.stock_locate, 0) + ts
+        body = struct.pack('>Q', shares)
+        body += self.symbol
+        body += struct.pack('>I', price)
+        body += struct.pack('>Q', match)
+        body += cross_type[:1]
+        return self._frame(hdr + body)
+
     def scenario_basic(self) -> bytes:
         """Minimal scenario: two adds (bid+ask), one cancel, one execute."""
         stream  = self.add(ref=1, side='B', shares=200, price=1499900)  # $149.99
