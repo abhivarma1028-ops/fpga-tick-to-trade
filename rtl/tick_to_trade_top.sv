@@ -3,14 +3,17 @@
 // AXI-Lite slave out — latency histogram (see latency_counter.sv for reg map)
 // Pre-trade risk check (SEC Rule 15c3-5) gates the decision; see risk_check.sv
 
-module tick_to_trade_top (
+module tick_to_trade_top #(
+    parameter int BYTES_PER_BEAT = 8   // itch_parser's N; default 64-bit s_axis_tdata
+)(
     input  logic        clk,
     input  logic        rst_n,
 
-    // ITCH byte stream in (from DMA)
+    // ITCH beat stream in (from DMA), BYTES_PER_BEAT bytes/cycle
     input  logic        s_axis_tvalid,
     output logic        s_axis_tready,
-    input  logic [7:0]  s_axis_tdata,
+    input  logic [8*BYTES_PER_BEAT-1:0] s_axis_tdata,
+    input  logic [BYTES_PER_BEAT-1:0]   s_axis_tkeep,
     input  logic        s_axis_tlast,
 
     // Risk control
@@ -18,11 +21,26 @@ module tick_to_trade_top (
     output logic        risk_reject,   // an order was blocked by a risk check
     output logic [2:0]  risk_reason,   // why (see risk_check.sv)
 
+    // Per-level book PRICES (observability). Width is 4*32 = 128b, matching
+    // the NLEVELS=4 localparam declared further down (a fixed local constant,
+    // not an overridable module parameter, so it can't be referenced up here
+    // in the port list -- hardcoded to its only possible value instead).
+    // The matching SIZES (bid_level_size/ask_level_size) stay internal --
+    // strategy_engine already consumes them (strategy_imbalance.sv,
+    // strategy_depth_maker.sv) and surfacing them too is a separate
+    // follow-up. Adding these two ports ripples through the packaged
+    // RTL_Brain IP, the CL wrapper and the mc_top wrapper (same as
+    // quote_busy/index_collision below, which remain unsurfaced) -- a Vivado
+    // re-package step, not done as part of this RTL change; see
+    // docs/19_ip_integration_procedure.pdf.
+    output logic [127:0] bid_level_price,
+    output logic [127:0] ask_level_price,
+
     // Strategy selection (see strategy_engine.sv):
     //   0 = imbalance taker   1 = OFI taker        -- one order per signal
     //   2 = market maker      3 = OFI maker        -- two-sided quote, emitted
     //                                                 as bid then ask
-    input  logic [1:0]  strat_sel,
+    input  logic [2:0]  strat_sel,      // 0/1 taker, 2/3/4 maker -- see strategy_engine.sv
 
     // Decision stream out (to DMA → PS → IBKR bridge)
     output logic        m_axis_tvalid,
@@ -66,12 +84,13 @@ module tick_to_trade_top (
     logic        side;
     logic [31:0] shares, price;
 
-    itch_parser u_parser (
+    itch_parser #(.BYTES_PER_BEAT(BYTES_PER_BEAT)) u_parser (
         .clk            (clk),
         .rst_n          (rst_n),
         .s_axis_tvalid  (s_axis_tvalid),
         .s_axis_tready  (s_axis_tready),
         .s_axis_tdata   (s_axis_tdata),
+        .s_axis_tkeep   (s_axis_tkeep),
         .s_axis_tlast   (s_axis_tlast),
         .m_valid        (parser_valid),
         .m_ready        (book_ready),
@@ -97,9 +116,14 @@ module tick_to_trade_top (
 
     logic [31:0] bbid_p, bask_p;
     logic        book_valid;
+    logic        book_update;   // one-cycle pulse: the displayed touch actually moved
     // verilator lint_off UNUSEDSIGNAL
     logic [31:0] bbid_s, bask_s;                             // best sizes (== level 0) unused
-    logic [NLEVELS*32-1:0] bid_level_price, ask_level_price; // level prices unused by strategy
+    // Observability only, not surfaced as a port yet -- doing so would ripple
+    // through the RTL_Brain IP, the CL wrapper and the mc_top wrapper the same
+    // way quote_busy does below, so it waits for the next repackage. See
+    // order_book_m2.sv's index_collision port comment for what it means.
+    logic        index_collision;
     // verilator lint_on UNUSEDSIGNAL
     logic [NLEVELS*32-1:0] bid_level_size,  ask_level_size;
 
@@ -119,6 +143,8 @@ module tick_to_trade_top (
         .best_ask_price  (bask_p),
         .best_ask_size   (bask_s),
         .book_valid      (book_valid),
+        .book_update     (book_update),
+        .index_collision (index_collision),
         .bid_level_price (bid_level_price),
         .bid_level_size  (bid_level_size),
         .ask_level_price (ask_level_price),
@@ -153,7 +179,18 @@ module tick_to_trade_top (
         .clk            (clk),
         .rst_n          (rst_n),
         .strat_sel      (strat_sel),
+        // book_valid passed through UNCHANGED (do not AND with book_update
+        // here): strategy_imbalance.sv has its own internal "2-consecutive-
+        // cycle guard" (prev_valid) that requires book_valid held for >=2
+        // cycles before it will fire at all -- collapsing book_valid into a
+        // 1-cycle pulse at this level silently breaks the taker path (this
+        // was tried and caught by tb_tick_to_trade.py's regression: every
+        // taker test failed with no decision ever firing). The maker-only
+        // runaway-quoting fix instead lives INSIDE strategy_engine, gating
+        // just the maker instances on book_valid && book_update -- see
+        // strategy_engine.sv's header and order_book_m2.sv's book_update port.
         .book_valid     (book_valid),
+        .book_update    (book_update),
         .best_bid_price (bbid_p),
         .best_ask_price (bask_p),
         .best_bid_size  (bbid_s),

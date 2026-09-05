@@ -11,6 +11,10 @@ module tb_timesim;
 
   logic clk = 0;
   logic rst_n;
+  // strategy select (was not a port at all when this TB was first written --
+  // strat_sel/strategy_select/strategy_engine did not exist yet. 0 =
+  // imbalance taker, preserving this TB's original BUY scenario.)
+  logic [2:0]  strat_sel;
   // s_axis (ITCH in)
   logic        s_axis_tvalid;
   logic        s_axis_tready;
@@ -55,15 +59,29 @@ module tb_timesim;
   always @(posedge clk) cyc <= cyc + 1;
 
   // AXI-Stream master: present a byte, hold it until the cycle where tready is
-  // sampled high (byte accepted), then advance. Drive a touch after the edge to
-  // avoid racing the SDF delays at the clock edge.
+  // sampled high (byte accepted), then advance.
+  //
+  // Every input change happens at a NEGEDGE, never right after the posedge
+  // that just sampled the previous value. The old code changed s_axis_tdata
+  // immediately when the do-while's @(posedge clk) completed -- i.e. at the
+  // same simulation time as the capturing edge, a true zero-margin race that
+  // behavioral (zero-delay) sim can't see but SDF-annotated gate-level sim
+  // correctly flags as a $setuphold HOLD violation (observed on
+  // itch_parser's msg_type_r_reg: the byte-0 capture edge and the very next
+  // byte's assignment landed at the identical timestamp). Post-route STA
+  // already reports 0 hold violations design-wide (WHS +0.012 ns), so this
+  // was always a testbench-input-timing artifact, not a real RTL bug --
+  // fixed here, not by touching itch_parser.sv.
   task automatic drive_msg(input logic [7:0] msg [0:LEN-1]);
     for (int i = 0; i < LEN; i++) begin
+      @(negedge clk);                    // change mid-period, clear of any edge
       s_axis_tvalid = 1'b1;
       s_axis_tdata  = msg[i];
       s_axis_tlast  = (i == LEN-1);
-      do @(posedge clk); while (s_axis_tready !== 1'b1);  // wait until accepted
+      @(posedge clk);
+      while (s_axis_tready !== 1'b1) @(posedge clk);  // held constant meanwhile -- no hold risk
     end
+    @(negedge clk);
     s_axis_tvalid = 1'b0;
     s_axis_tlast  = 1'b0;
     s_axis_tdata  = 8'h00;
@@ -86,11 +104,20 @@ module tb_timesim;
 
   initial begin
     // init
-    rst_n=0; s_axis_tvalid=0; s_axis_tdata=0; s_axis_tlast=0; halt=0;
+    rst_n=0; strat_sel=3'd0; s_axis_tvalid=0; s_axis_tdata=0; s_axis_tlast=0; halt=0;
     m_axis_tready=1; cyc=0;
     s_axil_awaddr=0; s_axil_awvalid=0; s_axil_wdata=0; s_axil_wstrb=0; s_axil_wvalid=0;
     s_axil_bready=1; s_axil_araddr=0; s_axil_arvalid=0; s_axil_rready=0;
     repeat (30) @(posedge clk);   // hold past glbl GSR (~100 ns) before release
+    // Release at a NEGEDGE, not immediately when the 30th posedge completes:
+    // the latter changes rst_n at the same simulation time as a capturing
+    // edge, a zero-margin race that SDF-annotated sim flags as $recrem
+    // (recovery/removal) violations on every register's async clear --
+    // observed clustered at exactly this release time on strategy_imbalance's
+    // ask_p_r_reg. Post-route STA already reports 0 hold violations
+    // design-wide, so this was a testbench release-timing artifact, not a
+    // real RTL bug.
+    @(negedge clk);
     rst_n = 1;
     repeat (12) @(posedge clk);
 

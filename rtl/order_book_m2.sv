@@ -16,6 +16,25 @@
 //
 // entries[] has exactly one write port and one registered read port (simple
 // dual-port) and is never reset -> infers block RAM.
+//
+// Two observability additions (2026-08-29), both pulses, both on top of
+// otherwise-unchanged behaviour:
+//   * book_update  — one cycle, only when the DISPLAYED touch (best_bid/
+//     best_ask price or size) actually moves. book_valid itself is a
+//     continuous level (true for as long as both sides are populated), which
+//     is fine for a taker's own internal eligibility gating (see
+//     strategy_imbalance.sv's 2-consecutive-cycle guard) but starves any
+//     consumer that needs to know "something changed just now" -- see
+//     strategy_engine.sv's header for the maker runaway-quoting bug this
+//     closes.
+//   * index_collision — one cycle, when an Add aliases onto a still-live
+//     different order_ref (msg_idx is an XOR-fold hash of the 64-bit ref
+//     down to ADDR_W bits, a direct-mapped table, not a CAM). Does not
+//     eliminate aliasing -- that needs a CAM or a much bigger table, and
+//     ADDR_W bits of index space is still ADDR_W bits of index space no
+//     matter how the hash mixes -- makes it observable instead of silent
+//     data loss. See the hash comment at msg_idx's declaration below for why
+//     it's a fold instead of a truncation.
 
 module order_book_m2 #(
     parameter ORDER_DEPTH = 256,
@@ -39,6 +58,36 @@ module order_book_m2 #(
     output logic [31:0] best_ask_price,
     output logic [31:0] best_ask_size,
     output logic        book_valid,
+
+    // One-cycle pulse: the DISPLAYED touch (best_bid/best_ask price or size)
+    // actually moved this cycle -- book_valid alone is a continuous LEVEL
+    // ("book is populated"), true for as long as both sides are non-empty,
+    // not an update strobe. A strategy gated on book_valid alone re-evaluates
+    // and re-emits every free cycle even when nothing changed: harmless
+    // repeats for a stateless taker, but a market maker whose skew comes from
+    // risk_check's optimistic (accepted-order, not confirmed-fill) running
+    // position will "self-fill" its own unchanged quote every cycle and walk
+    // the skew away indefinitely (see strategy_engine.sv's book_valid gating
+    // and the finding recorded in project memory). Gate strategy evaluation
+    // on `book_valid && book_update`, not book_valid alone.
+    output logic        book_update,
+
+    // One-cycle pulse: an Add landed on an entries[] slot that was ALREADY
+    // valid for a DIFFERENT order_ref. msg_idx is an XOR-fold hash of the
+    // 64-bit order_ref down to ADDR_W bits (a direct-mapped table, not a
+    // CAM) -- see msg_idx's declaration below for why it's folded rather
+    // than truncated -- so two distinct live refs that still happen to fold
+    // to the same index silently alias: this Add overwrites the earlier
+    // order's entry, and the earlier order becomes untrackable -- its own
+    // later Cancel/Delete/Execute will look up the SAME slot, find a
+    // non-matching order_ref (lk_match false), and be silently dropped as "no
+    // matching order". The stale liquidity self-corrects at the next RESCAN
+    // (entries[] is rebuilt from what is actually there), but the original
+    // order's shares are gone from the book with no delete ever processed for
+    // them, and until now nothing surfaced that this happened. This does not
+    // eliminate aliasing (that needs a CAM or a much bigger table) -- it
+    // makes it observable instead of silent, which it previously was not.
+    output logic        index_collision,
 
     output logic [NLEVELS*32-1:0] bid_level_price,
     output logic [NLEVELS*32-1:0] bid_level_size,
@@ -70,9 +119,41 @@ module order_book_m2 #(
         rd_data <= entries[rd_addr];
     end
 
+    // XOR-fold hash: folds all 64 bits of order_ref down to ADDR_W bits,
+    // instead of truncating to just the low ADDR_W bits. Real ITCH
+    // order_refs are typically monotonically-increasing per-session sequence
+    // numbers, so the old truncating hash collided DETERMINISTICALLY: every
+    // ORDER_DEPTH-th order reused the exact same slot, guaranteed, not just
+    // probabilistically. Folding the higher bits in means a ref and
+    // ref+ORDER_DEPTH no longer automatically collide -- collisions become
+    // far rarer and non-periodic, not eliminated (ADDR_W bits of index space
+    // is still ADDR_W bits of index space; index_collision above still
+    // exists and still matters). Deliberately NOT a fix via a bigger
+    // ORDER_DEPTH: sim/tb_order_book_m2.py's RESCAN_CYCLES = ORDER_DEPTH + 8
+    // -- RESCAN (triggered on every Cancel/Delete/Execute, backpressuring
+    // the whole pipeline via msg_ready for its duration) costs O(ORDER_DEPTH)
+    // cycles, so growing the table would proportionally grow that latency.
+    // This hash change touches ONLY the mapping from ref to slot -- zero
+    // cost to ORDER_DEPTH, ADDR_W, or the RESCAN FSM below.
+    localparam int FOLD_CHUNKS = (64 + ADDR_W - 1) / ADDR_W;
+    localparam int FOLD_PAD_W  = FOLD_CHUNKS * ADDR_W;
+
+    function automatic logic [ADDR_W-1:0] fold_hash(input logic [63:0] r);
+        logic [FOLD_PAD_W-1:0] r_pad;
+        logic [ADDR_W-1:0]     h;
+        int i;
+        begin
+            r_pad = FOLD_PAD_W'(r);
+            h = '0;
+            for (i = 0; i < FOLD_PAD_W; i = i + ADDR_W)
+                h = h ^ r_pad[i +: ADDR_W];
+            fold_hash = h;
+        end
+    endfunction
+
     logic [ADDR_W-1:0] msg_idx, new_idx;
-    assign msg_idx = order_ref[ADDR_W-1:0];
-    assign new_idx = new_order_ref[ADDR_W-1:0];
+    assign msg_idx = fold_hash(order_ref);
+    assign new_idx = fold_hash(new_order_ref);
 
     // ---- per-side level cache (small, FF) ----------------------------------
     typedef struct packed {
@@ -82,6 +163,10 @@ module order_book_m2 #(
     } book_side_t;
 
     book_side_t bid_lv, ask_lv;
+    logic       book_update_r;
+    assign book_update = book_update_r;
+    logic       index_collision_r;
+    assign index_collision = index_collision_r;
 
     function automatic book_side_t side_insert(
         input book_side_t cur, input logic [31:0] p, input logic [31:0] s, input logic is_bid);
@@ -224,7 +309,11 @@ module order_book_m2 #(
             proc_idx    <= '0;
             proc_en     <= 1'b0;
             entry_valid <= '0;
+            book_update_r <= 1'b0;
+            index_collision_r <= 1'b0;
         end else begin
+            book_update_r      <= 1'b0;    // default: cleared unless a branch below sets it
+            index_collision_r  <= 1'b0;
             case (state)
 
                 IDLE: begin
@@ -235,9 +324,24 @@ module order_book_m2 #(
                         m_idx    <= msg_idx;    m_nidx  <= new_idx;
                         case (msg_type)
                             8'h41, 8'h46: begin           // Add / Add+MPID — O(1)
+                                // entry_valid[msg_idx] read here is its PRE-write value
+                                // (this cycle's write below only takes effect for the
+                                // NEXT read) -- already-1 means a different live order
+                                // is being silently aliased away. See index_collision's
+                                // port comment.
+                                index_collision_r    <= entry_valid[msg_idx];
                                 entry_valid[msg_idx] <= 1'b1;   // entries[] written via we
-                                if (!side) bid_lv <= side_insert(bid_lv, price, shares, 1'b1);
-                                else       ask_lv <= side_insert(ask_lv, price, shares, 1'b0);
+                                if (!side) begin
+                                    automatic book_side_t nb = side_insert(bid_lv, price, shares, 1'b1);
+                                    book_update_r <= (nb.price[0] != bid_lv.price[0])
+                                                    || (nb.size[0] != bid_lv.size[0]);
+                                    bid_lv <= nb;
+                                end else begin
+                                    automatic book_side_t na = side_insert(ask_lv, price, shares, 1'b0);
+                                    book_update_r <= (na.price[0] != ask_lv.price[0])
+                                                    || (na.size[0] != ask_lv.size[0]);
+                                    ask_lv <= na;
+                                end
                             end
                             8'h58, 8'h44, 8'h45, 8'h43, 8'h55:
                                 state <= LOOKUP;          // read target, decide next cycle
@@ -289,6 +393,10 @@ module order_book_m2 #(
                         scan_addr <= scan_addr + 1'b1;
                     end else begin
                         // pipeline drained -> commit the rebuilt cache
+                        book_update_r <= (scan_bid_lv.price[0] != bid_lv.price[0])
+                                        || (scan_bid_lv.size[0] != bid_lv.size[0])
+                                        || (scan_ask_lv.price[0] != ask_lv.price[0])
+                                        || (scan_ask_lv.size[0] != ask_lv.size[0]);
                         bid_lv  <= scan_bid_lv;
                         ask_lv  <= scan_ask_lv;
                         proc_en <= 1'b0;

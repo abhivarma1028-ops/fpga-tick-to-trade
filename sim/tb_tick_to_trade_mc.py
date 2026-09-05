@@ -33,6 +33,9 @@ LINE_NS = 6.400   # 156.25 MHz
 CORE_NS = 4.000   # 250.00 MHz
 HOST_NS = 8.000   # 125.00 MHz
 
+# Must match tick_to_trade_mc_top.sv's default BYTES_PER_BEAT (itch_parser's N).
+BYTES_PER_BEAT = 8
+
 
 def start_clocks(dut):
     cocotb.start_soon(Clock(dut.clk_line, LINE_NS, unit='ns').start())
@@ -55,6 +58,7 @@ async def reset(dut, cycles: int = 12):
     dut.strat_sel.value     = 0
     dut.s_axis_tvalid.value = 0
     dut.s_axis_tdata.value  = 0
+    dut.s_axis_tkeep.value  = 0
     dut.s_axis_tlast.value  = 0
     dut.m_axis_tready.value = 1
 
@@ -77,16 +81,27 @@ async def reset(dut, cycles: int = 12):
 
 
 async def drive_stream(dut, raw: bytes):
-    """Drive ITCH bytes on clk_line, honouring s_axis_tready.
+    """Drive ITCH bytes on clk_line, BYTES_PER_BEAT bytes per beat, honouring
+    s_axis_tready.
 
-    tready now comes from the ingress async FIFO rather than from the book, so
-    it reflects FIFO occupancy in the line domain.
+    tready comes from the ingress async FIFO rather than from the book, so it
+    reflects FIFO occupancy (now at beat, not byte, granularity) in the line
+    domain. Lane 0 = earliest byte (matching itch_parser.sv's documented lane
+    convention); tkeep marks valid lanes, full except on a short final beat.
     """
-    for i, byte in enumerate(raw):
+    n = len(raw)
+    for i in range(0, n, BYTES_PER_BEAT):
+        chunk = raw[i:i + BYTES_PER_BEAT]
+        is_last_beat = (i + BYTES_PER_BEAT) >= n
+        tdata = 0
+        for lane, b in enumerate(chunk):
+            tdata |= b << (8 * lane)
+        tkeep = (1 << len(chunk)) - 1
         await FallingEdge(dut.clk_line)
         dut.s_axis_tvalid.value = 1
-        dut.s_axis_tdata.value  = byte
-        dut.s_axis_tlast.value  = 1 if i == len(raw) - 1 else 0
+        dut.s_axis_tdata.value  = tdata
+        dut.s_axis_tkeep.value  = tkeep
+        dut.s_axis_tlast.value  = 1 if is_last_beat else 0
         # wait for a rising edge where tready is high: that is the transfer
         while True:
             await ReadOnly()

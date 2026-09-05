@@ -1,4 +1,4 @@
-// strategy_engine — one brain, four strategies, one order stream
+// strategy_engine — one brain, six strategies, one order stream
 // ---------------------------------------------------------------------------
 // Until now the pipeline could only TAKE liquidity. strategy_select muxed the
 // two directional takers, and the market maker lived in market_maker_top as a
@@ -7,12 +7,33 @@
 // full maker round trip cost a host round trip -- microseconds against the
 // pipeline's 205 ns, which defeats the point of the hardware.
 //
-// This block puts both in the same feed-driven brain:
+// This block puts all four makers in the same feed-driven brain:
 //
 //   strat_sel  0  strategy_imbalance   taker, one-sided
 //              1  strategy_ofi         taker, one-sided
 //              2  strategy_market_maker   MAKER, two-sided
 //              3  strategy_ofi_maker      MAKER, two-sided, alpha-tilted
+//              4  strategy_avellaneda     MAKER, two-sided, vol-adaptive spread
+//              5  strategy_depth_maker    MAKER, two-sided, depth-tiered spread/size
+//
+// strat_sel is 3 bits (was 2, when there were only 4 modes): maker_mode is now
+// strat_sel >= 2, decoded as a magnitude compare rather than a single bit, and
+// which of the four makers drives the output is picked by exact equality
+// (strat_sel == 2/3/4/5) rather than a bit slice, since e.g. 4 (3'b100) does
+// not share strat_sel[0] with 2 (3'b010) the way 2 and 3 shared it under the
+// old 2-bit encoding. This 3-bit strat_sel is a real, if small, ripple: it is
+// also the width of the input port on tick_to_trade_top / tick_to_trade_mc_top
+// and the strat_sel_core slice inside mc_glue -- all three were widened
+// alongside this file so the whole taker/maker select path stays one
+// consistent width; 5 fits in the existing 3-bit field with no further ripple.
+// The already-packaged rtl_brain IP needs strategy_avellaneda.sv and
+// strategy_depth_maker.sv added to its file list and re-packaging before this
+// reaches a block design; see docs/19_ip_integration_procedure.pdf Part 2,
+// item 8.
+//
+// strategy_depth_maker is the first MAKER to read bid_level_size/ask_level_size
+// (previously only the imbalance taker used book depth beyond the touch) --
+// see rtl/strategy_depth_maker.sv's header for the full design.
 //
 // THE INTERFACE PROBLEM, AND THE FIX
 // A taker emits one order. A maker emits a quote -- a bid AND an ask in the
@@ -34,6 +55,33 @@
 // INVENTORY comes from risk_check's running net position, not from the host.
 // That closes the loop the standalone accelerator could not: the skew reacts to
 // fills at pipeline speed instead of at host-round-trip speed.
+//
+// MAKER PATHS ARE ALSO GATED ON book_update, TAKER PATH IS NOT -- WHY.
+// order_book_m2's book_valid is a continuous LEVEL ("book is populated"), not
+// an update strobe; it stays high for as long as both sides are non-empty.
+// The four maker instances below have no "only requote if the book changed"
+// logic of their own, so book_valid alone makes them recompute and emit a
+// fresh quote every free cycle -- and since risk_check moves the running
+// position on every ACCEPTED order (correctly: pre-trade risk must bound
+// worst-case exposure before a real fill ever confirms), an unchanging book
+// makes a maker optimistically "self-fill" its own unchanged quote every
+// cycle and walk the skew away indefinitely (observed empirically: a
+// market-maker quote drifting ~1498342 -> ~1502342 within one sustained-book
+// test -- see project memory / docs/20). Fix: gate each maker instance's
+// book_valid input on `book_valid && book_update`, where book_update
+// (order_book_m2.sv) is a one-cycle pulse that fires only when the displayed
+// touch actually moved.
+//
+// The taker path (u_taker below) is DELIBERATELY LEFT ON RAW book_valid.
+// strategy_imbalance.sv has its own internal "2-consecutive-cycle guard"
+// (prev_valid) that requires book_valid held for >= 2 cycles before it will
+// fire at all -- ANDing book_update in at this level would collapse
+// book_valid into a 1-cycle pulse and silently starve that guard, breaking
+// every taker decision (caught by tb_tick_to_trade.py's regression when this
+// was tried at the tick_to_trade_top level instead of here). Takers do repeat
+// harmlessly on an unchanged book (same order re-evaluated, no state to
+// drift) -- if that repeat rate ever needs bounding too, it belongs in
+// strategy_imbalance/strategy_ofi's own gating, not here.
 // ---------------------------------------------------------------------------
 module strategy_engine #(
     parameter int NLEVELS       = 4,
@@ -49,15 +97,34 @@ module strategy_engine #(
     parameter int MAX_POSITION  = 1000,
     parameter int ALPHA_SHIFT   = 2,
     parameter int MAX_TILT      = 150,
-    parameter int DIV_W         = 64
+    parameter int DIV_W         = 64,
+    // avellaneda-stoikov maker (strat_sel == 4) -- see rtl/strategy_avellaneda.sv
+    // for the full derivation of the fixed-point / no-divider design
+    parameter int AS_WIN_SHIFT      = 5,
+    parameter int AS_HORIZON_SHIFT  = 11,
+    parameter int AS_MIN_TLEFT      = 102,
+    parameter int AS_GAMMA_NUM      = 105,
+    parameter int AS_GAMMA_SHIFT    = 20,
+    parameter int AS_DELTA_CONST    = 1,
+    parameter int AS_MIN_HALF_TICKS = 200,
+    parameter int AS_MAX_HALF_TICKS = 800,
+    parameter int AS_MAX_SKEW_TICKS = 600,
+    // depth-aware maker (strat_sel == 5) -- see rtl/strategy_depth_maker.sv;
+    // reuses the shared HALF_SPREAD/SKEW/QUOTE_SIZE/MAX_POSITION above as its
+    // base quote, tiered by these depth thresholds/shifts (no divider)
+    parameter int DM_THIN_MULT      = 2,
+    parameter int DM_DEEP_MULT      = 8,
+    parameter int DM_SPREAD_SHIFT   = 1,
+    parameter int DM_SIZE_SHIFT     = 2
 )(
     input  logic               clk,
     input  logic               rst_n,
 
-    input  logic [1:0]         strat_sel,
+    input  logic [2:0]         strat_sel,
 
     // Book state (from order_book_m2)
     input  logic               book_valid,
+    input  logic               book_update,   // 1-cycle pulse: touch actually moved (see header)
     input  logic [31:0]        best_bid_price,
     input  logic [31:0]        best_ask_price,
     input  logic [31:0]        best_bid_size,
@@ -79,8 +146,9 @@ module strategy_engine #(
     // dropped, so the consumer can tell "no signal" from "signal suppressed".
     output logic               quote_busy
 );
-    // Mode decode. Bit 1 picks maker vs taker, bit 0 picks which of the pair.
-    wire maker_mode = strat_sel[1];
+    // Mode decode. strat_sel 0/1 are the takers, 2/3/4/5 are the four makers
+    // (>= 2, not a single bit, now that there are four of them).
+    wire maker_mode = (strat_sel >= 3'd2);
 
     // =====================================================================
     // Taker path -- unchanged, both directional strategies in parallel
@@ -113,11 +181,14 @@ module strategy_engine #(
     );
 
     // =====================================================================
-    // Maker path -- both quoting strategies in parallel, muxed by strat_sel[0]
+    // Maker path -- all four quoting strategies in parallel, muxed by
+    // strat_sel (exact equality, not a bit slice -- see the header note)
     // =====================================================================
-    logic        mm_qv,  om_qv;
+    logic        mm_qv,  om_qv,  as_qv,  dm_qv;
     logic [31:0] mm_bp,  mm_bq,  mm_ap,  mm_aq;
     logic [31:0] om_bp,  om_bq,  om_ap,  om_aq;
+    logic [31:0] as_bp,  as_bq,  as_ap,  as_aq;
+    logic [31:0] dm_bp,  dm_bq,  dm_ap,  dm_aq;
 
     strategy_market_maker #(
         .HALF_SPREAD  (HALF_SPREAD),
@@ -128,7 +199,7 @@ module strategy_engine #(
     ) u_mm (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && maker_mode && !strat_sel[0]),
+        .book_valid     (book_valid && book_update && strat_sel == 3'd2),
         .best_bid_price (best_bid_price),
         .best_ask_price (best_ask_price),
         .bid_size       (best_bid_size),
@@ -153,7 +224,7 @@ module strategy_engine #(
     ) u_ofimm (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && maker_mode && strat_sel[0]),
+        .book_valid     (book_valid && book_update && strat_sel == 3'd3),
         .best_bid_price (best_bid_price),
         .best_ask_price (best_ask_price),
         .bid_size       (best_bid_size),
@@ -166,11 +237,72 @@ module strategy_engine #(
         .ask_qty        (om_aq)
     );
 
-    wire        q_valid = strat_sel[0] ? om_qv : mm_qv;
-    wire [31:0] q_bp    = strat_sel[0] ? om_bp : mm_bp;
-    wire [31:0] q_bq    = strat_sel[0] ? om_bq : mm_bq;
-    wire [31:0] q_ap    = strat_sel[0] ? om_ap : mm_ap;
-    wire [31:0] q_aq    = strat_sel[0] ? om_aq : mm_aq;
+    strategy_avellaneda #(
+        .WIN_SHIFT         (AS_WIN_SHIFT),
+        .HORIZON_SHIFT     (AS_HORIZON_SHIFT),
+        .MIN_TLEFT         (AS_MIN_TLEFT),
+        .GAMMA_NUM         (AS_GAMMA_NUM),
+        .GAMMA_SHIFT       (AS_GAMMA_SHIFT),
+        .DELTA_CONST_TICKS (AS_DELTA_CONST),
+        .MIN_HALF_TICKS    (AS_MIN_HALF_TICKS),
+        .MAX_HALF_TICKS    (AS_MAX_HALF_TICKS),
+        .MAX_SKEW_TICKS    (AS_MAX_SKEW_TICKS),
+        .QUOTE_SIZE        (QUOTE_SIZE),
+        .MAX_POSITION      (MAX_POSITION)
+    ) u_as (
+        .clk            (clk),
+        .rst_n          (rst_n),
+        .book_valid     (book_valid && book_update && strat_sel == 3'd4),
+        .best_bid_price (best_bid_price),
+        .best_ask_price (best_ask_price),
+        .bid_size       (best_bid_size),
+        .ask_size       (best_ask_size),
+        .inventory      (inventory),
+        .quote_valid    (as_qv),
+        .bid_price      (as_bp),
+        .bid_qty        (as_bq),
+        .ask_price      (as_ap),
+        .ask_qty        (as_aq)
+    );
+
+    strategy_depth_maker #(
+        .NLEVELS         (NLEVELS),
+        .HALF_SPREAD     (HALF_SPREAD),
+        .SKEW            (SKEW),
+        .QUOTE_SIZE      (QUOTE_SIZE),
+        .MAX_POSITION    (MAX_POSITION),
+        .DM_THIN_MULT    (DM_THIN_MULT),
+        .DM_DEEP_MULT    (DM_DEEP_MULT),
+        .DM_SPREAD_SHIFT (DM_SPREAD_SHIFT),
+        .DM_SIZE_SHIFT   (DM_SIZE_SHIFT)
+    ) u_dm (
+        .clk            (clk),
+        .rst_n          (rst_n),
+        .book_valid     (book_valid && book_update && strat_sel == 3'd5),
+        .best_bid_price (best_bid_price),
+        .best_ask_price (best_ask_price),
+        .bid_size       (best_bid_size),
+        .ask_size       (best_ask_size),
+        .bid_level_size (bid_level_size),
+        .ask_level_size (ask_level_size),
+        .inventory      (inventory),
+        .quote_valid    (dm_qv),
+        .bid_price      (dm_bp),
+        .bid_qty        (dm_bq),
+        .ask_price      (dm_ap),
+        .ask_qty        (dm_aq)
+    );
+
+    logic        q_valid;
+    logic [31:0] q_bp, q_bq, q_ap, q_aq;
+    always_comb begin
+        unique case (strat_sel)
+            3'd3:    begin q_valid=om_qv; q_bp=om_bp; q_bq=om_bq; q_ap=om_ap; q_aq=om_aq; end
+            3'd4:    begin q_valid=as_qv; q_bp=as_bp; q_bq=as_bq; q_ap=as_ap; q_aq=as_aq; end
+            3'd5:    begin q_valid=dm_qv; q_bp=dm_bp; q_bq=dm_bq; q_ap=dm_ap; q_aq=dm_aq; end
+            default: begin q_valid=mm_qv; q_bp=mm_bp; q_bq=mm_bq; q_ap=mm_ap; q_aq=mm_aq; end
+        endcase
+    end
 
     // A side priced or sized 0 means "do not quote this side".
     wire q_bid_ok = (q_bp != 32'd0) && (q_bq != 32'd0);

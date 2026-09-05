@@ -328,15 +328,17 @@ async def test_replace_keeps_ask_side(dut):
 
 @cocotb.test()
 async def test_replace_same_slot(dut):
-    """Edge case: new ref hashes to the SAME slot as the original
-    (257 & 0xFF == 1). The replacement write must fully overwrite the slot."""
+    """Edge case: new ref folds to the SAME slot as the original
+    (16776961 folds to 0x01, same as ref=1 -- see test_index_collision_flagged
+    for why this pair collides under the current XOR-fold hash). The
+    replacement write must fully overwrite the slot."""
     await setup(dut)
     await drive_msg(dut, ADD, order_ref=1, side=BID, shares=50, price=1000_0000)
     await drive_msg(dut, ADD, order_ref=2, side=ASK, shares=20, price=1100_0000)
     check(dut, bid_p=1000_0000, bid_s=50, valid=1, tag="before same-slot replace")
 
     await drive_msg(dut, REPLACE, order_ref=1, side=BID, shares=80,
-                    price=1005_0000, new_order_ref=257)  # 257 & 0xFF == 1
+                    price=1005_0000, new_order_ref=16776961)
     await wait_rescan(dut)
     check(dut, bid_p=1005_0000, bid_s=80, tag="after same-slot replace")
 
@@ -490,3 +492,44 @@ async def test_trade_print_is_noop(dut):
     check(dut, bid_p=1000_0000, bid_s=50, ask_p=1100_0000, ask_s=20, valid=1,
           tag="post-trade unchanged")
     dut._log.info("PASS  Trade print is a book no-op")
+
+
+@cocotb.test()
+async def test_index_collision_flagged(dut):
+    """msg_idx is an XOR-fold hash of the 64-bit order_ref down to ADDR_W
+    bits -- a direct-mapped table, not a CAM. Two distinct LIVE refs that
+    fold to the same index alias onto the same entries[] slot: the second Add
+    silently overwrites the first order's data. index_collision must pulse
+    exactly on that second Add, and NOT on an ordinary Add into a fresh slot.
+
+    ref=16776961 (0xFFFF01) is XOR(0x01, 0xFF, 0xFF, 0,0,0,0,0) byte-folded =
+    0x01, same as ref=1's fold (0x01, 0,0,0,0,0,0,0) -- genuinely colliding
+    under the CURRENT hash (unlike the old truncating hash's 257, which no
+    longer collides with 1 now that all 64 bits are folded in, not just the
+    low 8)."""
+    await setup(dut)
+
+    assert int(dut.index_collision.value) == 0, "no collision before any traffic"
+
+    # ref=1 occupies slot 1. No collision: the slot was empty.
+    await drive_msg(dut, ADD, order_ref=1, side=BID, shares=50, price=1000_0000)
+    assert int(dut.index_collision.value) == 0, \
+        "first Add into an empty slot must not flag a collision"
+
+    # ref=16776961 folds to the SAME slot as ref=1 while ref=1 is still live
+    # -- this must be flagged.
+    await drive_msg(dut, ADD, order_ref=16776961, side=ASK, shares=30, price=1100_0000)
+    assert int(dut.index_collision.value) == 1, \
+        "Add aliasing onto a still-live different order_ref must flag index_collision"
+
+    # The flag is a ONE-CYCLE pulse: it must not still be asserted a cycle later.
+    await RisingEdge(dut.clk)
+    assert int(dut.index_collision.value) == 0, \
+        "index_collision must clear the cycle after the aliasing Add, not stick"
+
+    # A further ordinary Add into an unrelated, empty slot must not re-flag it.
+    await drive_msg(dut, ADD, order_ref=2, side=BID, shares=10, price=999_0000)
+    assert int(dut.index_collision.value) == 0, \
+        "an unrelated Add into a fresh slot must not flag a collision"
+
+    dut._log.info("PASS  index_collision correctly flags the aliasing Add only")

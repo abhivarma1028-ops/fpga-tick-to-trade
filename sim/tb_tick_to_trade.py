@@ -18,6 +18,10 @@ from synth_itch import SynthITCH
 
 CLK_PERIOD_NS = 5   # 200 MHz
 
+# Must match rtl/itch_parser.sv's BYTES_PER_BEAT default (the DUT is compiled
+# with one fixed parameter value; this mirrors it on the Python side).
+BYTES_PER_BEAT = 8
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -29,6 +33,7 @@ async def reset(dut, cycles: int = 8):
     dut.strat_sel.value     = 0   # imbalance taker (default; preserves prior behavior)
     dut.s_axis_tvalid.value = 0
     dut.s_axis_tdata.value  = 0
+    dut.s_axis_tkeep.value  = 0
     dut.s_axis_tlast.value  = 0
     dut.m_axis_tready.value = 1   # downstream always ready
     # AXI-Lite slave idle
@@ -64,13 +69,22 @@ async def axil_read(dut, addr: int) -> int:
 
 
 async def drive_stream(dut, raw: bytes):
-    """Drive a framing-stripped ITCH message byte-by-byte onto AXI-Stream,
-    honouring s_axis_tready so bytes are not lost when the book back-pressures
-    (tready drops during RESCAN)."""
-    for i, byte in enumerate(raw):
+    """Drive a framing-stripped ITCH message BYTES_PER_BEAT bytes per beat onto
+    the wide AXI-Stream, honouring s_axis_tready so a beat is not lost when the
+    book back-pressures (tready drops during RESCAN). Lane 0 = earliest byte;
+    tkeep marks valid lanes (full except a short final beat)."""
+    n = len(raw)
+    for i in range(0, n, BYTES_PER_BEAT):
+        chunk = raw[i:i + BYTES_PER_BEAT]
+        is_last_beat = (i + BYTES_PER_BEAT) >= n
+        tdata = 0
+        for lane, b in enumerate(chunk):
+            tdata |= b << (8 * lane)
+        tkeep = (1 << len(chunk)) - 1
         dut.s_axis_tvalid.value = 1
-        dut.s_axis_tdata.value  = byte
-        dut.s_axis_tlast.value  = 1 if i == len(raw) - 1 else 0
+        dut.s_axis_tdata.value  = tdata
+        dut.s_axis_tkeep.value  = tkeep
+        dut.s_axis_tlast.value  = 1 if is_last_beat else 0
         # Wait for a cycle where tready is asserted (transfer completes there)
         await ReadOnly()
         while not int(dut.s_axis_tready.value):
@@ -146,6 +160,23 @@ async def test_buy_decision_end_to_end(dut):
 
     latency_cyc = dec['latency_cyc']
     latency_ns  = latency_cyc * CLK_PERIOD_NS
+
+    # bid_level_price/ask_level_price top-level ports: level 0 (the touch)
+    # must match the single order posted on each side; levels 1-3 are empty
+    # (fill pattern from order_book_m2.sv: 0 for unused bid, 0xFFFFFFFF for
+    # unused ask -- see order_book_m2.sv:175-178).
+    blp = int(dut.bid_level_price.value)
+    alp = int(dut.ask_level_price.value)
+    assert (blp >> 0) & 0xFFFFFFFF == 1_499_900, \
+        f"bid_level_price[0] should be the touch 1499900; got {(blp >> 0) & 0xFFFFFFFF}"
+    for lvl in (1, 2, 3):
+        got = (blp >> (lvl * 32)) & 0xFFFFFFFF
+        assert got == 0, f"bid_level_price[{lvl}] should be empty (0); got {got}"
+    assert (alp >> 0) & 0xFFFFFFFF == 1_500_100, \
+        f"ask_level_price[0] should be the touch 1500100; got {(alp >> 0) & 0xFFFFFFFF}"
+    for lvl in (1, 2, 3):
+        got = (alp >> (lvl * 32)) & 0xFFFFFFFF
+        assert got == 0xFFFFFFFF, f"ask_level_price[{lvl}] should be empty (0xFFFFFFFF); got {got:#x}"
 
     dut._log.info("=" * 60)
     dut._log.info(f"  TICK-TO-TRADE LATENCY: {latency_cyc} cycles = {latency_ns} ns")

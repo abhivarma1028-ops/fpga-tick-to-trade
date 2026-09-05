@@ -28,16 +28,18 @@
 
 module tick_to_trade_mc_top #(
     // All depths must be powers of two (async_fifo requirement).
-    parameter int IN_DEPTH   = 512,  // line->core ITCH byte buffer: absorbs bursts
+    parameter int IN_DEPTH   = 512,  // line->core ITCH beat buffer: absorbs bursts
     parameter int OUT_DEPTH  = 64,   // core->host decision buffer
-    parameter int CSR_DEPTH  = 4     // AXI-Lite channels: shallow, low rate
+    parameter int CSR_DEPTH  = 4,    // AXI-Lite channels: shallow, low rate
+    parameter int BYTES_PER_BEAT = 8 // itch_parser's N; default 64-bit s_axis_tdata
 )(
     // ---------------- RX-line domain ----------------
     input  logic        clk_line,
     input  logic        rst_line_n,
     input  logic        s_axis_tvalid,
     output logic        s_axis_tready,
-    input  logic [7:0]  s_axis_tdata,
+    input  logic [8*BYTES_PER_BEAT-1:0] s_axis_tdata,
+    input  logic [BYTES_PER_BEAT-1:0]   s_axis_tkeep,
     input  logic        s_axis_tlast,
 
     // ---------------- core domain ----------------
@@ -50,7 +52,7 @@ module tick_to_trade_mc_top #(
 
     // kill switch and strategy selection (host-driven configuration)
     input  logic        halt,
-    input  logic [1:0]  strat_sel,
+    input  logic [2:0]  strat_sel,
 
     // risk rejection notification, re-timed into the host domain
     output logic        risk_reject,   // 1-cycle strobe in clk_host
@@ -113,26 +115,39 @@ module tick_to_trade_mc_top #(
         .clk (clk_host), .arst_n (rst_host_n), .rst_n (rst_host_s_n));
 
     // =======================================================================
-    // 1. ITCH byte stream : clk_line -> clk_core
+    // 1. ITCH beat stream : clk_line -> clk_core
     // =======================================================================
     // The deepest crossing in the design. The line side cannot be back-pressured
     // in reality, so this FIFO is what absorbs a burst while the core catches up;
     // IN_DEPTH is the elasticity budget.
-    logic        core_s_tvalid, core_s_tready, core_s_tlast;
-    logic [7:0]  core_s_tdata;
+    //
+    // tkeep rides across bundled into TDATA_W alongside tdata (same convention
+    // this project already uses for the AXI-Lite write-data channel below,
+    // {wstrb,wdata} through one crossing) -- axis_async_fifo itself is generic
+    // over TDATA_W and untouched; only what's packed into it changes here, so
+    // none of the other 6 crossings that reuse this primitive are affected.
+    localparam int ING_W = 8*BYTES_PER_BEAT + BYTES_PER_BEAT;   // {tkeep, tdata}
 
-    axis_async_fifo #(.TDATA_W(8), .DEPTH(IN_DEPTH)) u_ingress (
+    logic        core_s_tvalid, core_s_tready, core_s_tlast;
+    logic [8*BYTES_PER_BEAT-1:0] core_s_tdata;
+    logic [BYTES_PER_BEAT-1:0]   core_s_tkeep;
+    logic [ING_W-1:0] ing_line, ing_core;
+
+    assign ing_line = {s_axis_tkeep, s_axis_tdata};
+    assign {core_s_tkeep, core_s_tdata} = ing_core;
+
+    axis_async_fifo #(.TDATA_W(ING_W), .DEPTH(IN_DEPTH)) u_ingress (
         .s_clk         (clk_line),
         .s_rst_n       (rst_line_s_n),
         .s_axis_tvalid (s_axis_tvalid),
         .s_axis_tready (s_axis_tready),
-        .s_axis_tdata  (s_axis_tdata),
+        .s_axis_tdata  (ing_line),
         .s_axis_tlast  (s_axis_tlast),
         .m_clk         (clk_core),
         .m_rst_n       (rst_core_s_n),
         .m_axis_tvalid (core_s_tvalid),
         .m_axis_tready (core_s_tready),
-        .m_axis_tdata  (core_s_tdata),
+        .m_axis_tdata  (ing_core),
         .m_axis_tlast  (core_s_tlast)
     );
 
@@ -161,7 +176,7 @@ module tick_to_trade_mc_top #(
     logic [CFG_W-1:0] cfg_word_host, cfg_sent_host;
     logic             cfg_valid_host, cfg_ready_host, cfg_load_pending;
 
-    assign cfg_word_host = {{(CFG_W-2){1'b0}}, strat_sel};
+    assign cfg_word_host = {{(CFG_W-3){1'b0}}, strat_sel};
 
     // Re-send the configuration whenever it changes and the crossing is free.
     // `cfg_load_pending` forces one send after reset, otherwise a config that
@@ -196,8 +211,8 @@ module tick_to_trade_mc_top #(
     );
     // verilator lint_on PINCONNECTEMPTY
 
-    logic [1:0] strat_sel_core;
-    assign strat_sel_core = cfg_word_core[1:0];
+    logic [2:0] strat_sel_core;
+    assign strat_sel_core = cfg_word_core[2:0];
 
     // =======================================================================
     // 3. The trading core, entirely inside clk_core
@@ -216,13 +231,14 @@ module tick_to_trade_mc_top #(
     logic [31:0] c_rdata;   logic [1:0] c_rresp;
     logic        c_rvalid,  c_rready;
 
-    tick_to_trade_top u_core (
+    tick_to_trade_top #(.BYTES_PER_BEAT(BYTES_PER_BEAT)) u_core (
         .clk            (clk_core),
         .rst_n          (rst_core_s_n),
 
         .s_axis_tvalid  (core_s_tvalid),
         .s_axis_tready  (core_s_tready),
         .s_axis_tdata   (core_s_tdata),
+        .s_axis_tkeep   (core_s_tkeep),
         .s_axis_tlast   (core_s_tlast),
 
         .halt           (halt_core),

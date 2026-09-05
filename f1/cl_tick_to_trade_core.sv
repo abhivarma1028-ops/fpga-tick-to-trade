@@ -21,7 +21,14 @@
 module cl_tick_to_trade_core #(
     parameter int OCL_AW   = 32,
     parameter int DEC_CAP  = 128,   // captured decisions
-    parameter int IFIFO_AW = 6      // ingress FIFO depth = 64
+    parameter int IFIFO_AW = 6,     // ingress FIFO depth = 64
+    // tick_to_trade_top's N. The OCL ingress register (0x200) is inherently
+    // byte-at-a-time (one 32-bit register write = one byte) -- a register-
+    // poked bring-up bus, not a throughput path -- so each pushed byte is fed
+    // as its own single-valid-lane beat (tkeep=1) rather than genuinely
+    // batched. Correct either way; just BYTES_PER_BEAT x slower than a real
+    // wide feed, which this interface was never meant to sustain anyway.
+    parameter int BYTES_PER_BEAT = 8
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -51,7 +58,9 @@ module cl_tick_to_trade_core #(
 );
 
     // ───────────────────────── core pipeline I/O ────────────────────────────
-    logic [7:0]  s_axis_tdata;  logic s_axis_tvalid, s_axis_tready, s_axis_tlast;
+    logic [8*BYTES_PER_BEAT-1:0] s_axis_tdata;
+    logic [BYTES_PER_BEAT-1:0]   s_axis_tkeep;
+    logic s_axis_tvalid, s_axis_tready, s_axis_tlast;
     logic [71:0] m_axis_tdata;  logic m_axis_tvalid, m_axis_tready;
 
     // core latency-counter AXI-Lite (driven by the bridge as master)
@@ -61,12 +70,13 @@ module cl_tick_to_trade_core #(
     logic [8:0]  c_araddr;  logic c_arvalid, c_arready;
     logic [31:0] c_rdata;   logic [1:0] c_rresp; logic c_rvalid, c_rready;
 
-    tick_to_trade_top u_core (
+    tick_to_trade_top #(.BYTES_PER_BEAT(BYTES_PER_BEAT)) u_core (
         .clk(clk), .rst_n(rst_n), .halt(halt),
         .strat_sel(2'd0),                 // default: imbalance taker (CSR-selectable later)
         .risk_reject(risk_reject), .risk_reason(risk_reason),
         .s_axis_tdata(s_axis_tdata), .s_axis_tvalid(s_axis_tvalid),
-        .s_axis_tready(s_axis_tready), .s_axis_tlast(s_axis_tlast),
+        .s_axis_tready(s_axis_tready), .s_axis_tkeep(s_axis_tkeep),
+        .s_axis_tlast(s_axis_tlast),
         .m_axis_tdata(m_axis_tdata), .m_axis_tvalid(m_axis_tvalid),
         .m_axis_tready(m_axis_tready),
         .s_axil_awaddr(c_awaddr), .s_axil_awvalid(c_awvalid), .s_axil_awready(c_awready),
@@ -87,7 +97,11 @@ module cl_tick_to_trade_core #(
     logic if_push; logic [8:0] if_pushval;
 
     assign s_axis_tvalid = !if_empty;
-    assign s_axis_tdata  = ififo[if_rd][7:0];
+    // Each OCL-pushed byte is its own single-valid-lane beat: lane 0 = the
+    // byte, tkeep=1 marks only that lane valid (see BYTES_PER_BEAT comment
+    // at the module header for why this stays byte-at-a-time here).
+    assign s_axis_tdata  = {{(8*BYTES_PER_BEAT-8){1'b0}}, ififo[if_rd][7:0]};
+    assign s_axis_tkeep  = {{(BYTES_PER_BEAT-1){1'b0}}, 1'b1};
     assign s_axis_tlast  = ififo[if_rd][8];
     wire   if_pop = s_axis_tvalid && s_axis_tready;
 

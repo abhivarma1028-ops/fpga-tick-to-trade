@@ -34,7 +34,7 @@ module mc_glue #(
     input  logic              rst_host_n,
 
     // strategy select in, config word out to handshake_mcp (host->core)
-    input  logic [1:0]        strat_sel,
+    input  logic [2:0]        strat_sel,
     input  logic              cfg_ready,      // <- u_cfg.src_ready
     output logic              cfg_valid,      // -> u_cfg.src_valid
     output logic [CFG_W-1:0]  cfg_data,       // -> u_cfg.src_data
@@ -50,7 +50,7 @@ module mc_glue #(
     // verilator lint_off UNUSEDSIGNAL
     input  logic [CFG_W-1:0]  cfg_word_core,  // <- u_cfg.dst_data
     // verilator lint_on UNUSEDSIGNAL
-    output logic [1:0]        strat_sel_core, // -> u_core.strat_sel
+    output logic [2:0]        strat_sel_core, // -> u_core.strat_sel
 
     // risk reject event: only launch when the crossing is free
     input  logic              risk_reject_core, // <- u_core.risk_reject
@@ -73,7 +73,7 @@ module mc_glue #(
     // config word through handshake_mcp, which moves the whole word atomically.
     // The spare bits are deliberate: thresholds and other knobs can be added
     // later without touching the crossing.
-    assign cfg_data = {{(CFG_W-2){1'b0}}, strat_sel};
+    assign cfg_data = {{(CFG_W-3){1'b0}}, strat_sel};
 
     logic [CFG_W-1:0] cfg_sent;
     logic             cfg_load_pending;
@@ -96,7 +96,7 @@ module mc_glue #(
     end
 
     // ---------------- core: config slice ----------------
-    assign strat_sel_core = cfg_word_core[1:0];
+    assign strat_sel_core = cfg_word_core[2:0];
 
     // ---------------- core: risk event launch ----------------
     assign risk_evt_valid = risk_reject_core && risk_evt_ready;
