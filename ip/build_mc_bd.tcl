@@ -205,3 +205,51 @@ puts "cells: [llength [get_bd_cells]]"
 foreach c [get_bd_cells] { puts "   [get_property NAME $c]" }
 puts "project: $PROJ_DIR/$PROJ.xpr"
 puts "===================================================="
+
+# ---------------------------------------------------------------- synthesis
+# Single run, -jobs 1: this project already contains one large pre-packaged
+# rtl_brain IP (itself internally hierarchical) plus the small CDC IPs -- not
+# the from-scratch multi-way OOC packaging flow that hit the parallel-jobs OOM
+# on this 17GB VM before (see project memory). Same conservative choice as
+# vivado/build_mc_top.tcl.
+launch_runs synth_1 -jobs 1
+wait_on_run synth_1
+if {[get_property PROGRESS [get_runs synth_1]] ne "100%"} {
+    error "synth_1 did not complete -- see [get_property DIRECTORY [get_runs synth_1]]/runme.log"
+}
+puts "==== synth_1 : [get_property STATUS [get_runs synth_1]] ===="
+
+set SD [get_property DIRECTORY [get_runs synth_1]]
+open_run synth_1 -name synth_1
+report_utilization       -file          $SD/post_synth_utilization.rpt
+report_cdc               -details -file $SD/post_synth_cdc.rpt
+report_clock_interaction -file          $SD/post_synth_clock_interaction.rpt
+report_timing_summary    -file          $SD/post_synth_timing_summary.rpt
+puts "==== post-synthesis reports in $SD ===="
+close_design
+
+# ---------------------------------------------------------------- implementation
+launch_runs impl_1 -jobs 1
+wait_on_run impl_1
+if {[get_property PROGRESS [get_runs impl_1]] ne "100%"} {
+    error "impl_1 did not complete -- see [get_property DIRECTORY [get_runs impl_1]]/runme.log"
+}
+puts "==== impl_1 : [get_property STATUS [get_runs impl_1]] ===="
+
+set ID [get_property DIRECTORY [get_runs impl_1]]
+open_run impl_1
+report_utilization       -file          $ID/post_route_utilization.rpt
+report_timing_summary    -file          $ID/post_route_timing_summary.rpt
+report_cdc               -details -file $ID/post_route_cdc.rpt
+report_clock_interaction -file          $ID/post_route_clock_interaction.rpt
+report_bus_skew -warn_on_violation -file $ID/post_route_bus_skew.rpt
+report_drc               -file          $ID/post_route_drc.rpt
+
+# ---------------------------------------------------------------- summary
+puts "\n================ SUMMARY ================"
+puts "WNS  [get_property STATS.WNS [get_runs impl_1]]   (setup)"
+puts "WHS  [get_property STATS.WHS [get_runs impl_1]]   (hold)"
+puts "TNS  [get_property STATS.TNS [get_runs impl_1]]"
+puts "THS  [get_property STATS.THS [get_runs impl_1]]"
+puts "reports: $ID"
+puts "========================================"
