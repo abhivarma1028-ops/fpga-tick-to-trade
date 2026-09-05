@@ -19,6 +19,7 @@ CLK = 5
 async def reset(dut):
     dut.rst_n.value         = 0
     dut.halt.value          = 0
+    dut.strat_sel.value     = 0   # imbalance taker -- this TB's original scope
     dut.s_axis_tvalid.value = 0
     dut.s_axis_tdata.value  = 0
     dut.s_axis_tlast.value  = 0

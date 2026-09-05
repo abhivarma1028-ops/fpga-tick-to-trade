@@ -47,7 +47,15 @@ module multi_symbol_book #(
     output logic [31:0] best_ask_price,
     output logic [31:0] best_ask_size,
     output logic        book_valid,
+    // One-cycle pulse: the active symbol's displayed touch actually moved
+    // this cycle -- see order_book_m2.sv's book_update port comment. Needed
+    // by strategy_engine's maker paths (gated on book_valid && book_update,
+    // not book_valid alone -- see strategy_engine.sv's header) which
+    // strategy_imbalance never required.
+    output logic        book_update,
+    output logic [NLEVELS*32-1:0] bid_level_price,
     output logic [NLEVELS*32-1:0] bid_level_size,
+    output logic [NLEVELS*32-1:0] ask_level_price,
     output logic [NLEVELS*32-1:0] ask_level_size,
 
     // Per-symbol best bid/ask, flattened {sym NSYMBOLS-1 .. sym 0} (observability)
@@ -63,13 +71,11 @@ module multi_symbol_book #(
     // Per-symbol book outputs
     logic [NSYMBOLS-1:0]  mr;          // msg_ready per book
     logic [NSYMBOLS-1:0]  bv;          // book_valid per book
+    logic [NSYMBOLS-1:0]  bu;          // book_update per book
     logic [31:0]          bbp [NSYMBOLS], bbs [NSYMBOLS];
     logic [31:0]          bap [NSYMBOLS], bas [NSYMBOLS];
     logic [NLEVELS*32-1:0] blz [NSYMBOLS], alz [NSYMBOLS];
-    // level-price outputs are unused downstream (strategy needs sizes only)
-    // verilator lint_off UNUSEDSIGNAL
     logic [NLEVELS*32-1:0] blp [NSYMBOLS], alp [NSYMBOLS];
-    // verilator lint_on UNUSEDSIGNAL
 
     genvar g;
     generate
@@ -90,6 +96,7 @@ module multi_symbol_book #(
                 .best_ask_price (bap[g]),
                 .best_ask_size  (bas[g]),
                 .book_valid     (bv[g]),
+                .book_update    (bu[g]),
                 .bid_level_price(blp[g]),
                 .bid_level_size (blz[g]),
                 .ask_level_price(alp[g]),
@@ -118,7 +125,10 @@ module multi_symbol_book #(
     assign best_ask_price = bap[asel];
     assign best_ask_size  = bas[asel];
     assign book_valid     = bv[asel];
-    assign bid_level_size = blz[asel];
-    assign ask_level_size = alz[asel];
+    assign book_update    = bu[asel];
+    assign bid_level_price = blp[asel];
+    assign bid_level_size  = blz[asel];
+    assign ask_level_price = alp[asel];
+    assign ask_level_size  = alz[asel];
 
 endmodule

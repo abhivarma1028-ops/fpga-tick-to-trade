@@ -77,20 +77,36 @@ async def test_two_symbols_independent(dut):
     dut._log.info("PASS  two symbols tracked independently")
 
 
+def lvl(bus, i):
+    return (int(bus.value) >> (i * 32)) & 0xFFFF_FFFF
+
+
 @cocotb.test()
 async def test_active_sym_and_mux(dut):
-    """active_sym follows the last message; muxed best_bid is that symbol's."""
+    """active_sym follows the last message; muxed best_bid is that symbol's.
+    Also covers bid_level_price/ask_level_price -- newly surfaced ports,
+    muxed by active symbol exactly like bid_level_size/ask_level_size
+    already were (order_book_m2.sv's own empty-level sentinels: 0 for an
+    unpopulated bid level, 0xFFFF_FFFF for an unpopulated ask level)."""
     await setup(dut)
     await drive(dut, ADD, 0, ref=1, side=BID, shares=50, price=1000_0000)
     await drive(dut, ADD, 0, ref=2, side=ASK, shares=20, price=1100_0000)
     assert int(dut.active_sym.value) == 0
     assert int(dut.best_bid_price.value) == 1000_0000
     assert int(dut.book_valid.value) == 1, "sym0 has both sides"
+    assert lvl(dut.bid_level_price, 0) == 1000_0000, "sym0 level0 bid price"
+    assert lvl(dut.ask_level_price, 0) == 1100_0000, "sym0 level0 ask price"
+    for i in range(1, 4):
+        assert lvl(dut.bid_level_price, i) == 0, f"sym0 empty bid level {i}"
+        assert lvl(dut.ask_level_price, i) == 0xFFFF_FFFF, f"sym0 empty ask level {i}"
 
     await drive(dut, ADD, 1, ref=3, side=BID, shares=30, price=2000_0000)
     assert int(dut.active_sym.value) == 1
     assert int(dut.best_bid_price.value) == 2000_0000
-    dut._log.info("PASS  active_sym + output mux follow the message symbol")
+    assert lvl(dut.bid_level_price, 0) == 2000_0000, "sym1 level0 bid price"
+    assert lvl(dut.ask_level_price, 0) == 0xFFFF_FFFF, "sym1 has no ask yet"
+    dut._log.info("PASS  active_sym + output mux follow the message symbol "
+                  "(incl. newly surfaced level prices)")
 
 
 @cocotb.test()
