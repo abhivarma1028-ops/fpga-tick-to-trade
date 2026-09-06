@@ -17,13 +17,24 @@
 // pipeline as payload so it lines up with the quotient.
 //
 // Latency: 1 (input reg) + DIV_W (divider) + 1 (output reg) cycles.
+//
+// DIV_W was previously a DEAD parameter: pipe_divu below was hardcoded to
+// .W(64) regardless of this value (a real pre-existing bug -- ip/
+// PACKAGING_FLOW.md documents DIV_W as "the lever" for timing but it never
+// actually did anything). Fixed to wire DIV_W through for real, and reduced
+// the default from 64 -> 40: the golden-model equivalence test's own vectors
+// (sim/tb_maker_equiv.py, prices ~1.4-1.6M, sizes up to 5000) need at most
+// ~34-35 bits for num_r's worst case (price*size, summed over both sides) --
+// 40 bits keeps a real margin above that without paying for 24 unnecessary
+// pipeline stages. Verified against the golden model before trusting this
+// in hardware (see `make maker-equiv`).
 // ---------------------------------------------------------------------------
 module strategy_market_maker #(
     parameter int HALF_SPREAD   = 200,   // ticks each side from centre (200 = $0.02)
     parameter int SKEW          = 2,     // ticks of skew per share of inventory
     parameter int QUOTE_SIZE    = 100,   // shares per side
     parameter int MAX_POSITION  = 1000,  // suppress the side that would breach this
-    parameter int DIV_W         = 64     // divider width (>= numerator width)
+    parameter int DIV_W         = 40     // divider width (>= numerator width)
 )(
     input  logic               clk,
     input  logic               rst_n,
@@ -44,8 +55,8 @@ module strategy_market_maker #(
     // -----------------------------------------------------------------------
     // Stage 1 (registered): numerator, denominator, normal-book guard, inventory
     // -----------------------------------------------------------------------
-    logic [63:0]        num_r;
-    logic [63:0]        den_r;
+    logic [DIV_W-1:0]   num_r;
+    logic [DIV_W-1:0]   den_r;
     logic               s1_valid;
     logic signed [31:0] inv_r;
 
@@ -53,9 +64,9 @@ module strategy_market_maker #(
         if (!rst_n) begin
             num_r <= '0; den_r <= '0; s1_valid <= 1'b0; inv_r <= '0;
         end else begin
-            num_r    <= 64'(best_bid_price) * 64'(ask_size)
-                      + 64'(best_ask_price) * 64'(bid_size);
-            den_r    <= 64'(bid_size) + 64'(ask_size);
+            num_r    <= DIV_W'(best_bid_price) * DIV_W'(ask_size)
+                      + DIV_W'(best_ask_price) * DIV_W'(bid_size);
+            den_r    <= DIV_W'(bid_size) + DIV_W'(ask_size);
             s1_valid <= book_valid && (best_ask_price > best_bid_price)
                         && ((bid_size + ask_size) != 0);
             inv_r    <= inventory;
@@ -65,11 +76,11 @@ module strategy_market_maker #(
     // -----------------------------------------------------------------------
     // Pipelined microprice divide; inventory rides along as payload
     // -----------------------------------------------------------------------
-    logic         d_valid;
-    logic [63:0]  micro_d;
-    logic [31:0]  inv_d_u;
+    logic             d_valid;
+    logic [DIV_W-1:0] micro_d;
+    logic [31:0]      inv_d_u;
 
-    pipe_divu #(.W(64), .PW(32)) u_div (
+    pipe_divu #(.W(DIV_W), .PW(32)) u_div (
         .clk(clk), .rst_n(rst_n),
         .in_valid(s1_valid), .num(num_r), .den(den_r), .payload(inv_r),
         .out_valid(d_valid), .quo(micro_d), .payload_o(inv_d_u)

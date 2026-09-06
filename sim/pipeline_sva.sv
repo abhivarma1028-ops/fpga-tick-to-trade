@@ -249,23 +249,29 @@ module multi_symbol_top_sym_tag_sva (
     // AS_LAT updated 8->10, 2026-09-05: strategy_avellaneda.sv gained 2 more
     // internal registered stages (Stage E/E2 and Stage F/F2 splits, for
     // cdc_brain_top 250 MHz timing -- see that file's headers) between
-    // trigger and quote_valid. MM_LAT/OM_LAT/DM_LAT unaffected -- those
-    // modules' own internal pipelines weren't touched; only the OUTER
-    // strategy_engine shared-input-register shift changed (that's what the
-    // SYM_DL_DEPTH/MID_DL_DEPTH offsets in the error strings below capture,
-    // not these per-module internal LAT constants).
-    localparam int MM_LAT = 66;   // strategy_market_maker
-    localparam int OM_LAT = 66;   // strategy_ofi_maker
+    // trigger and quote_valid.
+    // MM_LAT/OM_LAT updated 66->42, 2026-09-06: DIV_W (pipe_divu's width,
+    // driving both strategy_market_maker.sv's and strategy_ofi_maker.sv's
+    // pipelined microprice divider) reduced 64->40 for further timing
+    // closure -- it was previously a DEAD parameter (pipe_divu hardcoded to
+    // .W(64) regardless), now actually wired through. New latency = 1 input
+    // reg + 40 divider stages + 1 output reg = 42. DM_LAT unaffected --
+    // depth_maker has no divider. Only the OUTER strategy_engine
+    // shared-input-register shift and the divider width change these
+    // constants directly capture (that's what the SYM_DL_DEPTH/MID_DL_DEPTH
+    // offsets in the error strings below capture too, kept in lockstep).
+    localparam int MM_LAT = 42;   // strategy_market_maker
+    localparam int OM_LAT = 42;   // strategy_ofi_maker
     localparam int AS_LAT = 10;   // strategy_avellaneda
     localparam int DM_LAT = 3;    // strategy_depth_maker
 
     a_mm_latency: assert property (@(posedge clk) disable iff (!rst_n)
         mm_trig |=> (!mm_qv)[*(MM_LAT-1)] ##1 mm_qv)
-        else $error("[SVA multi_symbol_top] market_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (68/69) in multi_symbol_top.sv", MM_LAT);
+        else $error("[SVA multi_symbol_top] market_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (44/45) in multi_symbol_top.sv", MM_LAT);
 
     a_om_latency: assert property (@(posedge clk) disable iff (!rst_n)
         om_trig |=> (!om_qv)[*(OM_LAT-1)] ##1 om_qv)
-        else $error("[SVA multi_symbol_top] ofi_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (68/69) in multi_symbol_top.sv", OM_LAT);
+        else $error("[SVA multi_symbol_top] ofi_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (44/45) in multi_symbol_top.sv", OM_LAT);
 
     a_as_latency: assert property (@(posedge clk) disable iff (!rst_n)
         as_trig |=> (!as_qv)[*(AS_LAT-1)] ##1 as_qv)

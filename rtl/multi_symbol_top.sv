@@ -293,7 +293,7 @@ module multi_symbol_top #(
     // -----------------------------------------------------------------------
     // MAKER collar reference: mid_r2 above tracks "the mid of whichever
     // symbol is active RIGHT NOW", which is wrong for a maker order that is
-    // still ~4-68 cycles from reaching this risk check -- by the time it
+    // still ~4-45 cycles from reaching this risk check -- by the time it
     // arrives, active_sym (and therefore bbid_p/bask_p) may already belong to
     // a DIFFERENT symbol, or even be mid-way through that other symbol's own
     // book construction (one side still empty). Observed in testing: a
@@ -314,7 +314,7 @@ module multi_symbol_top #(
     // (risk_check.sv's out_action is a pure passthrough of in_action, so the
     // two are identical the same cycle).
     // -----------------------------------------------------------------------
-    localparam int MID_DL_DEPTH = 69;   // matches SYM_DL_DEPTH below
+    localparam int MID_DL_DEPTH = 45;   // matches SYM_DL_DEPTH below
     logic [31:0] mid_dl [1:MID_DL_DEPTH];
     integer mdi;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -326,23 +326,24 @@ module multi_symbol_top #(
         end
     end
 
-    // Offsets updated 2026-09-05 for 3 RTL timing fixes made the same night
-    // (see rtl/strategy_engine.sv's shared-input-register header and
-    // rtl/strategy_avellaneda.sv's Stage E/E2 + F/F2 split headers):
-    //   mm/ofi_maker: +1 only (strategy_engine's new shared input register
-    //     hits every mode uniformly) -- 67/68 -> 68/69
-    //   avellaneda:   +1 shared register, +1 Stage E/E2 split, +1 Stage F/F2
-    //     split = +3 total, all inside avellaneda's own pipeline or its
-    //     shared strategy_engine input -- 9/10 -> 12/13
-    //   depth_maker:  +1 only (shared register; depth_maker's own internal
-    //     pipeline is untouched) -- 4/5 -> 5/6
+    // Offsets updated 2026-09-05 for 3 RTL timing fixes made that night (see
+    // rtl/strategy_engine.sv's shared-input-register header and
+    // rtl/strategy_avellaneda.sv's Stage E/E2 + F/F2 split headers), and
+    // again 2026-09-06 for the DIV_W reduction (see
+    // strategy_market_maker.sv's header -- DIV_W was a dead parameter,
+    // hardcoded to 64 regardless, now wired through and reduced to 40):
+    //   mm/ofi_maker: 67/68 -> 68/69 (shared input register, +1) ->
+    //     44/45 (DIV_W 64->40 shortens the submodule's own latency by 24,
+    //     i.e. 68/69 - 24 = 44/45)
+    //   avellaneda:   9/10 -> 12/13 (unaffected by DIV_W -- no divider)
+    //   depth_maker:  4/5 -> 5/6 (unaffected by DIV_W -- no divider)
     // Caught by tb_multi_symbol_engine.py's
     // test_strat_sel_switch_changes_shape_for_same_symbol dropping one side
     // of a bid+ask pair once these drifted out of sync with the RTL changes.
     logic [31:0] maker_ref_price_c;
     always_comb begin
         unique case (strat_sel_safe)
-            3'd2, 3'd3: maker_ref_price_c = action ? mid_dl[69] : mid_dl[68]; // mm / ofi_maker
+            3'd2, 3'd3: maker_ref_price_c = action ? mid_dl[45] : mid_dl[44]; // mm / ofi_maker
             3'd4:       maker_ref_price_c = action ? mid_dl[13] : mid_dl[12]; // avellaneda
             3'd5:       maker_ref_price_c = action ? mid_dl[6]  : mid_dl[5];  // depth_maker
             default:    maker_ref_price_c = 32'd0;   // taker modes -- unused, see below
@@ -369,20 +370,24 @@ module multi_symbol_top #(
     // Per-mode offsets, derived from each maker's own pipeline depth (see
     // strategy_market_maker.sv, strategy_ofi_maker.sv,
     // strategy_avellaneda.sv, strategy_depth_maker.sv, pipe_divu.sv) plus
-    // strategy_engine's serialiser (+1 cycle bid, +1 more ask):
-    //   mm/ofi_maker (1 input reg + 64-stage pipe_divu + 1 output reg = 66
-    //     cycles to quote_valid, +1 serialiser) -> BID offset 67, ASK 68
-    //   avellaneda (8 registered stages to quote_valid, +1 serialiser)
-    //     -> BID offset 9, ASK 10
-    //   depth_maker (3 registered stages to quote_valid, +1 serialiser)
-    //     -> BID offset 4, ASK 5
+    // strategy_engine's shared input register (+1, added 2026-09-05) and its
+    // serialiser (+1 cycle bid, +1 more ask). Current (2026-09-06):
+    //   mm/ofi_maker (1 input reg + DIV_W=40-stage pipe_divu + 1 output reg
+    //     = 42 cycles to quote_valid, +1 shared reg, +1/+2 serialiser)
+    //     -> BID offset 44, ASK 45 (was 68/69 with DIV_W=64, before that a
+    //     dead parameter hardcoded to 64 regardless -- see
+    //     strategy_market_maker.sv's header)
+    //   avellaneda (10 registered stages to quote_valid, +1 shared reg,
+    //     +1/+2 serialiser) -> BID offset 12, ASK 13
+    //   depth_maker (3 registered stages to quote_valid, +1 shared reg,
+    //     +1/+2 serialiser) -> BID offset 5, ASK 6
     // R3 (docs/23_risk_register.pdf): these offsets are asserted against each
     // maker's ACTUAL measured trigger->quote_valid latency by
     // multi_symbol_top_sym_tag_sva, bound in sim/pipeline_sva.sv (Questa-only)
     // -- a future pipeline-depth change that isn't matched here now fails a
     // regression instead of silently mistagging orders in the field.
     // -----------------------------------------------------------------------
-    localparam int SYM_DL_DEPTH = 69;
+    localparam int SYM_DL_DEPTH = 45;
     logic [7:0] sym_dl [1:SYM_DL_DEPTH];
     integer sdi;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -412,13 +417,13 @@ module multi_symbol_top #(
 
     // maker_mode_c is declared above (before this block) since the collar-
     // reference fix needs it earlier; reused here unchanged.
-    // Offsets updated 2026-09-05 -- same reason and same new values as
-    // maker_ref_price_c's mid_dl taps above (mid_dl and sym_dl always use
-    // identical offsets, one per maker mode).
+    // Offsets updated 2026-09-05 and again 2026-09-06 -- same reason and
+    // same values as maker_ref_price_c's mid_dl taps above (mid_dl and
+    // sym_dl always use identical offsets, one per maker mode).
     logic [7:0] maker_sym_c;
     always_comb begin
         unique case (strat_sel_safe)
-            3'd2, 3'd3: maker_sym_c = action ? sym_dl[69] : sym_dl[68]; // mm / ofi_maker
+            3'd2, 3'd3: maker_sym_c = action ? sym_dl[45] : sym_dl[44]; // mm / ofi_maker
             3'd4:       maker_sym_c = action ? sym_dl[13] : sym_dl[12]; // avellaneda
             3'd5:       maker_sym_c = action ? sym_dl[6]  : sym_dl[5];  // depth_maker
             default:    maker_sym_c = 8'd0;   // taker modes -- unused, see below

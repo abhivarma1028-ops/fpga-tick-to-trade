@@ -97,7 +97,11 @@ module strategy_engine #(
     parameter int MAX_POSITION  = 1000,
     parameter int ALPHA_SHIFT   = 2,
     parameter int MAX_TILT      = 150,
-    parameter int DIV_W         = 64,
+    // DIV_W: see strategy_market_maker.sv's header -- was a dead parameter
+    // (pipe_divu hardcoded to .W(64) regardless), now wired through for
+    // real, default reduced 64 -> 40 (verified against the golden-model
+    // equivalence tests' actual price/size ranges before trusting this).
+    parameter int DIV_W         = 40,
     // avellaneda-stoikov maker (strat_sel == 4) -- see rtl/strategy_avellaneda.sv
     // for the full derivation of the fixed-point / no-divider design
     parameter int AS_WIN_SHIFT      = 5,
@@ -171,7 +175,7 @@ module strategy_engine #(
     logic signed [31:0]    inventory_r;
 
     // R5 (docs/23_risk_register.pdf): "strat_sel can change mid-flight" hazard.
-    // A maker quote takes up to 68 cycles (mm/ofi_maker) from trigger to
+    // A maker quote takes up to 44 cycles (mm/ofi_maker) from trigger to
     // quote_valid; strat_sel_r used to be re-sampled every cycle, so a host
     // changing strat_sel while a quote was still draining through a
     // submodule's pipeline could make the completion mux below read a
@@ -188,16 +192,20 @@ module strategy_engine #(
     // one might still be in flight. That makes it safe for the completion mux
     // to use strat_sel_r (this fix) instead of the live, unregistered
     // strat_sel it used before.
-    // 69, not 68: this file's own shared input pipeline register (see its
-    // header above, added 2026-09-05 for cdc_brain_top 250 MHz timing) adds
-    // +1 cycle to EVERY mode's latency, including the divider-based makers
-    // this constant was originally sized for. Must stay in lockstep with
-    // SYM_DL_DEPTH/MID_DL_DEPTH in multi_symbol_top.sv (same reason, same
-    // fix) -- caught by tb_multi_symbol_engine.py's
-    // test_strat_sel_switch_changes_shape_for_same_symbol going from PASS to
-    // FAIL (dropped one side of a bid+ask pair) when the three drifted out
-    // of sync.
-    localparam int MODE_LOCK_CYCLES = 69;
+    // 45 = 1 (this file's own shared input pipeline register, added
+    // 2026-09-05 for cdc_brain_top 250 MHz timing) + 42 (mm/ofi_maker's own
+    // trigger->quote_valid latency, 1 input reg + DIV_W divider + 1 output
+    // reg; DIV_W reduced 64->40 the same night this comment was last
+    // updated -- see strategy_market_maker.sv's header) + 2 (serialiser:
+    // +1 for the BID leg, +1 more for the ASK leg). Must stay in lockstep
+    // with SYM_DL_DEPTH/MID_DL_DEPTH in multi_symbol_top.sv and MM_LAT/
+    // OM_LAT in sim/pipeline_sva.sv (same derivation, same three places) --
+    // a mismatch here previously caused tb_multi_symbol_engine.py's
+    // test_strat_sel_switch_changes_shape_for_same_symbol to drop one side
+    // of a bid+ask pair -- re-verify with sim/tb_latency_sweep.py's
+    // hardware-measured latency (not hand arithmetic alone) after any
+    // change here.
+    localparam int MODE_LOCK_CYCLES = 45;
     localparam int LOCK_W           = $clog2(MODE_LOCK_CYCLES + 1);
     logic [LOCK_W-1:0] mode_lock_cnt;
     wire  maker_trigger = book_valid_r && book_update_r && (strat_sel_r >= 3'd2);

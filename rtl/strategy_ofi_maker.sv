@@ -15,6 +15,10 @@
 // tilt a shift, not a second divide.
 //
 // Latency: 1 (input reg) + DIV_W (divider) + 1 (output reg) cycles.
+//
+// DIV_W was previously a DEAD parameter -- see strategy_market_maker.sv's
+// header for the full story (pipe_divu was hardcoded to .W(64) regardless).
+// Same fix and same reduced default (64 -> 40) here.
 // ---------------------------------------------------------------------------
 module strategy_ofi_maker #(
     parameter int HALF_SPREAD   = 200,
@@ -24,7 +28,7 @@ module strategy_ofi_maker #(
     parameter int OFI_WINDOW    = 8,
     parameter int ALPHA_SHIFT   = 2,     // tilt = ofi >>> ALPHA_SHIFT
     parameter int MAX_TILT      = 150,   // clamp; keep < HALF_SPREAD
-    parameter int DIV_W         = 64
+    parameter int DIV_W         = 40
 )(
     input  logic               clk,
     input  logic               rst_n,
@@ -72,9 +76,9 @@ module strategy_ofi_maker #(
     // -----------------------------------------------------------------------
     // Stage 1 (registered): microprice num/den, guard, payload {tilt, inv}
     // -----------------------------------------------------------------------
-    logic [63:0] num_r, den_r;
-    logic        s1_valid;
-    logic [63:0] pl_r;                    // {tilt[31:0], inv[31:0]}
+    logic [DIV_W-1:0] num_r, den_r;
+    logic             s1_valid;
+    logic [63:0]      pl_r;               // {tilt[31:0], inv[31:0]} -- payload, not divider width
     logic        normal_c;
     integer k;
 
@@ -99,9 +103,9 @@ module strategy_ofi_maker #(
                 pbp<=best_bid_price; pbs<=bid_size; pap<=best_ask_price; pas<=ask_size;
                 have_prev<=1'b1;
 
-                num_r <= 64'(best_bid_price)*64'(ask_size)
-                       + 64'(best_ask_price)*64'(bid_size);
-                den_r <= 64'(bid_size) + 64'(ask_size);
+                num_r <= DIV_W'(best_bid_price)*DIV_W'(ask_size)
+                       + DIV_W'(best_ask_price)*DIV_W'(bid_size);
+                den_r <= DIV_W'(bid_size) + DIV_W'(ask_size);
                 pl_r  <= {tilt_c, inventory};
                 s1_valid <= 1'b1;
             end
@@ -111,11 +115,11 @@ module strategy_ofi_maker #(
     // -----------------------------------------------------------------------
     // Pipelined microprice divide; {tilt,inv} ride as payload
     // -----------------------------------------------------------------------
-    logic        d_valid;
-    logic [63:0] micro_d;
-    logic [63:0] pl_d;
+    logic             d_valid;
+    logic [DIV_W-1:0] micro_d;
+    logic [63:0]      pl_d;
 
-    pipe_divu #(.W(64), .PW(64)) u_div (
+    pipe_divu #(.W(DIV_W), .PW(64)) u_div (
         .clk(clk), .rst_n(rst_n),
         .in_valid(s1_valid), .num(num_r), .den(den_r), .payload(pl_r),
         .out_valid(d_valid), .quo(micro_d), .payload_o(pl_d)
