@@ -582,7 +582,29 @@ module itch_parser #(
                 if (beat_cnt == '0)
                     msg_type_r <= s_axis_tdata[7:0];
 
-                if (s_axis_tlast) begin
+                // R7 (docs/23_risk_register.pdf): message-boundary tracking
+                // relies entirely on tlast (see header comment), which is
+                // correct for a clean feed but has no bound otherwise -- a
+                // dropped/corrupted tlast (truncated message, a stream that
+                // starts mid-message, a MoldUDP64 gap not perfectly
+                // recovered upstream) used to let beat_cnt run past every
+                // known ITCH message's length and eventually WRAP at its
+                // fixed bit width (BEAT_CNT_W), silently resuming as if
+                // beat_cnt==0 were a fresh message boundary while
+                // accumulators (loc_sr/ref_sr/...) were left mid-update from
+                // whatever garbage preceded it -- exactly the "silently
+                // corrupting every downstream decision" failure this risk
+                // was about. No legal ITCH message needs more than
+                // NUM_BEATS beats, so reaching the last legal beat without
+                // tlast is itself proof the stream is malformed: resync by
+                // dropping back to beat 0 (treat the NEXT beat as a fresh
+                // msg_type) instead of continuing to count, and flag it the
+                // same way an unsupported msg_type is flagged.
+                if (!s_axis_tlast && (beat_cnt == BEAT_CNT_W'(NUM_BEATS - 1))) begin
+                    beat_cnt        <= '0;
+                    msg_unsupported <= 1'b1;
+                end
+                else if (s_axis_tlast) begin
                     beat_cnt <= '0;
 
                     if (is_supported && (got_lanes != exp_last_lanes))

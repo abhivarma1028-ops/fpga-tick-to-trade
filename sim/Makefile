@@ -128,6 +128,7 @@ VERILOG_SOURCES += $(RTL_DIR)/strategy_depth_maker.sv
 VERILOG_SOURCES += $(RTL_DIR)/strategy_engine.sv
 VERILOG_SOURCES += $(RTL_DIR)/market_maker_top.sv
 VERILOG_SOURCES += $(RTL_DIR)/risk_check.sv
+VERILOG_SOURCES += $(RTL_DIR)/heartbeat_watchdog.sv
 VERILOG_SOURCES += $(RTL_DIR)/latency_counter.sv
 VERILOG_SOURCES += $(RTL_DIR)/tick_to_trade_top.sv
 VERILOG_SOURCES += $(RTL_DIR)/multi_symbol_top.sv

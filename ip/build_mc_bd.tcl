@@ -245,11 +245,52 @@ report_clock_interaction -file          $ID/post_route_clock_interaction.rpt
 report_bus_skew -warn_on_violation -file $ID/post_route_bus_skew.rpt
 report_drc               -file          $ID/post_route_drc.rpt
 
+# ---------------------------------------------------------------- CDC waivers
+# Category A (bare top-level ports, already false-pathed by mc_bd_top.xdc) and
+# category B (dual-clock BRAM structural false-positives) -- see
+# ip/gen_mc_bd_cdc_waivers.py's header for the full justification of both.
+# Waivers only suppress report_cdc findings; they change nothing about the
+# routed netlist, so applying them after open_run impl_1 (no re-route needed)
+# is sufficient here.
+puts "\n==== generating + applying CDC waivers ===="
+set WAIVER_TCL $PROJ_DIR/mc_bd_cdc_waivers.tcl
+exec python3 $HFT/ip/gen_mc_bd_cdc_waivers.py $ID/post_route_cdc.rpt $WAIVER_TCL
+source $WAIVER_TCL
+report_cdc -details -file $ID/post_route_cdc_waived.rpt
+if {[catch {exec grep -c {[[:space:]]Critical[[:space:]]} $ID/post_route_cdc_waived.rpt} CRIT]} {
+    set CRIT 0
+}
+puts "post-waiver Critical CDC rows: $CRIT"
+
+# ---------------------------------------------------------------- bitstream
+# Local verification bitstream against the xcu200 stand-in part (see
+# ip/PACKAGING_FLOW.md Part 0 -- xcvu47p resolves to 0 parts on this Vivado
+# install; the real AWS F2 target only exists on the AWS FPGA Dev AMI build
+# host). Proves the whole IP-to-bitstream flow end to end locally.
+#
+# NSTD-1 + UCIO-1 (unspecified IOSTANDARD / unconstrained LOC on all 167
+# top-level ports) are EXPECTED, not a defect: this design is Shell-owned --
+# on the real AWS F2 target every physical pin belongs to the Shell, and this
+# block design is delivered as an out-of-context DCP, never bitstream-
+# generated standalone against real package pins (see
+# ip/gen_mc_bd_cdc_waivers.py's header for the same Shell-ownership
+# rationale). Xilinx's own DRC message for both checks names this exact
+# remedy for a design with no real I/O plan yet; downgrading them is what
+# "local verification bitstream" (as opposed to a real, board-targeted
+# bitstream) means in practice.
+puts "\n==== write_bitstream ===="
+set_property SEVERITY {Warning} [get_drc_checks NSTD-1]
+set_property SEVERITY {Warning} [get_drc_checks UCIO-1]
+write_bitstream -force $ID/${BD}_wrapper.bit
+puts "bitstream: $ID/${BD}_wrapper.bit"
+
 # ---------------------------------------------------------------- summary
 puts "\n================ SUMMARY ================"
 puts "WNS  [get_property STATS.WNS [get_runs impl_1]]   (setup)"
 puts "WHS  [get_property STATS.WHS [get_runs impl_1]]   (hold)"
 puts "TNS  [get_property STATS.TNS [get_runs impl_1]]"
 puts "THS  [get_property STATS.THS [get_runs impl_1]]"
+puts "post-waiver Critical CDC rows: $CRIT"
+puts "bitstream: $ID/${BD}_wrapper.bit"
 puts "reports: $ID"
 puts "========================================"

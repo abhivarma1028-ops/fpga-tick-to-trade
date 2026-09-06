@@ -222,6 +222,74 @@ bind risk_check risk_check_sva u_risk_check_sva (
     .out_valid(out_valid), .reject_valid(reject_valid)
 );
 
+// -----------------------------------------------------------------------------
+// multi_symbol_top : R3 (docs/23_risk_register.pdf) -- the symbol/price-collar
+// delay-line taps (SYM_DL_DEPTH/MID_DL_DEPTH offsets 68/69, 12/13, 5/6) are
+// hand-tuned constants matched to each maker's CURRENT pipeline latency,
+// asserted only in a comment. This ties each offset to that submodule's
+// ACTUAL measured trigger->quote_valid latency, so a future change to any
+// maker's internal pipeline depth (re-pipelining pipe_divu, an extra register
+// stage anywhere in the chain) fails this regression instead of silently
+// mistagging decisions with the wrong symbol / wrong price-collar reference in
+// the field. "Trigger" is each submodule's own `book_valid` input, which
+// strategy_engine.sv pulses exactly once (book_valid_r && book_update_r &&
+// strat_sel_r == its own mode) per quote attempt.
+// -----------------------------------------------------------------------------
+module multi_symbol_top_sym_tag_sva (
+    input logic clk,
+    input logic rst_n,
+    input logic mm_trig, mm_qv,
+    input logic om_trig, om_qv,
+    input logic as_trig, as_qv,
+    input logic dm_trig, dm_qv
+);
+    // Cycles from trigger to quote_valid -- see multi_symbol_top.sv's header/
+    // SYM_DL_DEPTH comment for the derivation (this LAT + the serialiser's own
+    // +1 bid / +2 ask cycles is exactly that file's BID/ASK offsets).
+    // AS_LAT updated 8->10, 2026-09-05: strategy_avellaneda.sv gained 2 more
+    // internal registered stages (Stage E/E2 and Stage F/F2 splits, for
+    // cdc_brain_top 250 MHz timing -- see that file's headers) between
+    // trigger and quote_valid. MM_LAT/OM_LAT/DM_LAT unaffected -- those
+    // modules' own internal pipelines weren't touched; only the OUTER
+    // strategy_engine shared-input-register shift changed (that's what the
+    // SYM_DL_DEPTH/MID_DL_DEPTH offsets in the error strings below capture,
+    // not these per-module internal LAT constants).
+    localparam int MM_LAT = 66;   // strategy_market_maker
+    localparam int OM_LAT = 66;   // strategy_ofi_maker
+    localparam int AS_LAT = 10;   // strategy_avellaneda
+    localparam int DM_LAT = 3;    // strategy_depth_maker
+
+    a_mm_latency: assert property (@(posedge clk) disable iff (!rst_n)
+        mm_trig |=> (!mm_qv)[*(MM_LAT-1)] ##1 mm_qv)
+        else $error("[SVA multi_symbol_top] market_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (68/69) in multi_symbol_top.sv", MM_LAT);
+
+    a_om_latency: assert property (@(posedge clk) disable iff (!rst_n)
+        om_trig |=> (!om_qv)[*(OM_LAT-1)] ##1 om_qv)
+        else $error("[SVA multi_symbol_top] ofi_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (68/69) in multi_symbol_top.sv", OM_LAT);
+
+    a_as_latency: assert property (@(posedge clk) disable iff (!rst_n)
+        as_trig |=> (!as_qv)[*(AS_LAT-1)] ##1 as_qv)
+        else $error("[SVA multi_symbol_top] avellaneda trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (12/13) in multi_symbol_top.sv", AS_LAT);
+
+    a_dm_latency: assert property (@(posedge clk) disable iff (!rst_n)
+        dm_trig |=> (!dm_qv)[*(DM_LAT-1)] ##1 dm_qv)
+        else $error("[SVA multi_symbol_top] depth_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (5/6) in multi_symbol_top.sv", DM_LAT);
+
+    c_mm_fired: cover property (@(posedge clk) disable iff (!rst_n) mm_trig);
+    c_om_fired: cover property (@(posedge clk) disable iff (!rst_n) om_trig);
+    c_as_fired: cover property (@(posedge clk) disable iff (!rst_n) as_trig);
+    c_dm_fired: cover property (@(posedge clk) disable iff (!rst_n) dm_trig);
+endmodule
+
+bind multi_symbol_top multi_symbol_top_sym_tag_sva u_sym_tag_sva (
+    .clk     (clk),
+    .rst_n   (rst_n),
+    .mm_trig (u_strategy.u_mm.book_valid),    .mm_qv (u_strategy.u_mm.quote_valid),
+    .om_trig (u_strategy.u_ofimm.book_valid), .om_qv (u_strategy.u_ofimm.quote_valid),
+    .as_trig (u_strategy.u_as.book_valid),    .as_qv (u_strategy.u_as.quote_valid),
+    .dm_trig (u_strategy.u_dm.book_valid),    .dm_qv (u_strategy.u_dm.quote_valid)
+);
+
 bind latency_counter latency_counter_sva u_latency_counter_sva (
     .clk           (clk),
     .rst_n         (rst_n),

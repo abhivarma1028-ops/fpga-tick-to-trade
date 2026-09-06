@@ -146,9 +146,100 @@ module strategy_engine #(
     // dropped, so the consumer can tell "no signal" from "signal suppressed".
     output logic               quote_busy
 );
+    // Input pipeline register. Fixes a real post-route timing violation
+    // (2026-09-05, cdc_brain_top build, WNS=-1.07ns @ 250MHz clk_core):
+    // best_bid_price/best_ask_price/*_size fan out COMBINATIONALLY from
+    // order_book_m2's ask_lv/bid_lv registers into all five parallel
+    // strategy sub-modules below, each with its own first internal register
+    // (e.g. u_ofimm's divider input latch) -- the worst case (order book ->
+    // u_ofimm's pl_r_reg[62]) needed 4.854ns against a 4.000ns budget, 60%
+    // of it routing delay from fanning out to five physically-separated
+    // consumers. Registering the whole order-book-derived input bus once,
+    // here, breaks that into two shorter hops: order_book -> this register
+    // (short, close to the source) and this register -> each sub-module's
+    // first latch (short, this register is local to strategy_engine).
+    // Delays strat_sel/book_valid/book_update by the same cycle so every
+    // signal a sub-module sees stays mutually consistent -- this shifts
+    // EVERY mode's decision latency by exactly +1 cycle uniformly, it does
+    // not change relative behavior between modes or within the quote
+    // serializer FSM below (unaffected, it only sees post-register signals).
+    logic [2:0]            strat_sel_r;
+    logic                  book_valid_r, book_update_r;
+    logic [31:0]           best_bid_price_r, best_ask_price_r;
+    logic [31:0]           best_bid_size_r,  best_ask_size_r;
+    logic [NLEVELS*32-1:0] bid_level_size_r, ask_level_size_r;
+    logic signed [31:0]    inventory_r;
+
+    // R5 (docs/23_risk_register.pdf): "strat_sel can change mid-flight" hazard.
+    // A maker quote takes up to 68 cycles (mm/ofi_maker) from trigger to
+    // quote_valid; strat_sel_r used to be re-sampled every cycle, so a host
+    // changing strat_sel while a quote was still draining through a
+    // submodule's pipeline could make the completion mux below read a
+    // DIFFERENT submodule's (stale or zero) registers than the one that was
+    // actually triggered -- silently mistagging/mis-pricing a real order.
+    //
+    // Fix: freeze strat_sel_r for MODE_LOCK_CYCLES (the longest maker
+    // latency) after any maker trigger, and again for as long as the
+    // serialiser is still draining a quote (quote_busy). Only one submodule
+    // can ever be triggered per book_update_r pulse (gated on strat_sel_r ==
+    // its own mode, see each instance below), so freezing strat_sel_r itself
+    // -- not just the completion mux's selector -- prevents a SECOND,
+    // different-mode submodule from being triggered at all while an earlier
+    // one might still be in flight. That makes it safe for the completion mux
+    // to use strat_sel_r (this fix) instead of the live, unregistered
+    // strat_sel it used before.
+    // 69, not 68: this file's own shared input pipeline register (see its
+    // header above, added 2026-09-05 for cdc_brain_top 250 MHz timing) adds
+    // +1 cycle to EVERY mode's latency, including the divider-based makers
+    // this constant was originally sized for. Must stay in lockstep with
+    // SYM_DL_DEPTH/MID_DL_DEPTH in multi_symbol_top.sv (same reason, same
+    // fix) -- caught by tb_multi_symbol_engine.py's
+    // test_strat_sel_switch_changes_shape_for_same_symbol going from PASS to
+    // FAIL (dropped one side of a bid+ask pair) when the three drifted out
+    // of sync.
+    localparam int MODE_LOCK_CYCLES = 69;
+    localparam int LOCK_W           = $clog2(MODE_LOCK_CYCLES + 1);
+    logic [LOCK_W-1:0] mode_lock_cnt;
+    wire  maker_trigger = book_valid_r && book_update_r && (strat_sel_r >= 3'd2);
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            strat_sel_r      <= 3'd0;
+            book_valid_r     <= 1'b0;
+            book_update_r    <= 1'b0;
+            best_bid_price_r <= 32'd0;
+            best_ask_price_r <= 32'd0;
+            best_bid_size_r  <= 32'd0;
+            best_ask_size_r  <= 32'd0;
+            bid_level_size_r <= '0;
+            ask_level_size_r <= '0;
+            inventory_r      <= 32'sd0;
+            mode_lock_cnt    <= '0;
+        end else begin
+            // strat_sel_r only tracks the live strat_sel while unlocked.
+            if (mode_lock_cnt == '0)
+                strat_sel_r <= strat_sel;
+
+            if (maker_trigger || quote_busy)
+                mode_lock_cnt <= LOCK_W'(MODE_LOCK_CYCLES);
+            else if (mode_lock_cnt != '0)
+                mode_lock_cnt <= mode_lock_cnt - 1'b1;
+
+            book_valid_r     <= book_valid;
+            book_update_r    <= book_update;
+            best_bid_price_r <= best_bid_price;
+            best_ask_price_r <= best_ask_price;
+            best_bid_size_r  <= best_bid_size;
+            best_ask_size_r  <= best_ask_size;
+            bid_level_size_r <= bid_level_size;
+            ask_level_size_r <= ask_level_size;
+            inventory_r      <= inventory;
+        end
+    end
+
     // Mode decode. strat_sel 0/1 are the takers, 2/3/4/5 are the four makers
     // (>= 2, not a single bit, now that there are four of them).
-    wire maker_mode = (strat_sel >= 3'd2);
+    wire maker_mode = (strat_sel_r >= 3'd2);
 
     // =====================================================================
     // Taker path -- unchanged, both directional strategies in parallel
@@ -166,14 +257,14 @@ module strategy_engine #(
     ) u_taker (
         .clk            (clk),
         .rst_n          (rst_n),
-        .strat_sel      ({1'b0, strat_sel[0]}),   // only 0/1 are taker modes
-        .book_valid     (book_valid && !maker_mode),
-        .best_bid_price (best_bid_price),
-        .best_ask_price (best_ask_price),
-        .best_bid_size  (best_bid_size),
-        .best_ask_size  (best_ask_size),
-        .bid_level_size (bid_level_size),
-        .ask_level_size (ask_level_size),
+        .strat_sel      ({1'b0, strat_sel_r[0]}),   // only 0/1 are taker modes
+        .book_valid     (book_valid_r && !maker_mode),
+        .best_bid_price (best_bid_price_r),
+        .best_ask_price (best_ask_price_r),
+        .best_bid_size  (best_bid_size_r),
+        .best_ask_size  (best_ask_size_r),
+        .bid_level_size (bid_level_size_r),
+        .ask_level_size (ask_level_size_r),
         .decision_valid (tk_valid),
         .action         (tk_action),
         .order_price    (tk_price),
@@ -199,12 +290,12 @@ module strategy_engine #(
     ) u_mm (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && book_update && strat_sel == 3'd2),
-        .best_bid_price (best_bid_price),
-        .best_ask_price (best_ask_price),
-        .bid_size       (best_bid_size),
-        .ask_size       (best_ask_size),
-        .inventory      (inventory),
+        .book_valid     (book_valid_r && book_update_r && strat_sel_r == 3'd2),
+        .best_bid_price (best_bid_price_r),
+        .best_ask_price (best_ask_price_r),
+        .bid_size       (best_bid_size_r),
+        .ask_size       (best_ask_size_r),
+        .inventory      (inventory_r),
         .quote_valid    (mm_qv),
         .bid_price      (mm_bp),
         .bid_qty        (mm_bq),
@@ -224,12 +315,12 @@ module strategy_engine #(
     ) u_ofimm (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && book_update && strat_sel == 3'd3),
-        .best_bid_price (best_bid_price),
-        .best_ask_price (best_ask_price),
-        .bid_size       (best_bid_size),
-        .ask_size       (best_ask_size),
-        .inventory      (inventory),
+        .book_valid     (book_valid_r && book_update_r && strat_sel_r == 3'd3),
+        .best_bid_price (best_bid_price_r),
+        .best_ask_price (best_ask_price_r),
+        .bid_size       (best_bid_size_r),
+        .ask_size       (best_ask_size_r),
+        .inventory      (inventory_r),
         .quote_valid    (om_qv),
         .bid_price      (om_bp),
         .bid_qty        (om_bq),
@@ -252,12 +343,12 @@ module strategy_engine #(
     ) u_as (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && book_update && strat_sel == 3'd4),
-        .best_bid_price (best_bid_price),
-        .best_ask_price (best_ask_price),
-        .bid_size       (best_bid_size),
-        .ask_size       (best_ask_size),
-        .inventory      (inventory),
+        .book_valid     (book_valid_r && book_update_r && strat_sel_r == 3'd4),
+        .best_bid_price (best_bid_price_r),
+        .best_ask_price (best_ask_price_r),
+        .bid_size       (best_bid_size_r),
+        .ask_size       (best_ask_size_r),
+        .inventory      (inventory_r),
         .quote_valid    (as_qv),
         .bid_price      (as_bp),
         .bid_qty        (as_bq),
@@ -278,14 +369,14 @@ module strategy_engine #(
     ) u_dm (
         .clk            (clk),
         .rst_n          (rst_n),
-        .book_valid     (book_valid && book_update && strat_sel == 3'd5),
-        .best_bid_price (best_bid_price),
-        .best_ask_price (best_ask_price),
-        .bid_size       (best_bid_size),
-        .ask_size       (best_ask_size),
-        .bid_level_size (bid_level_size),
-        .ask_level_size (ask_level_size),
-        .inventory      (inventory),
+        .book_valid     (book_valid_r && book_update_r && strat_sel_r == 3'd5),
+        .best_bid_price (best_bid_price_r),
+        .best_ask_price (best_ask_price_r),
+        .bid_size       (best_bid_size_r),
+        .ask_size       (best_ask_size_r),
+        .bid_level_size (bid_level_size_r),
+        .ask_level_size (ask_level_size_r),
+        .inventory      (inventory_r),
         .quote_valid    (dm_qv),
         .bid_price      (dm_bp),
         .bid_qty        (dm_bq),
@@ -296,7 +387,11 @@ module strategy_engine #(
     logic        q_valid;
     logic [31:0] q_bp, q_bq, q_ap, q_aq;
     always_comb begin
-        unique case (strat_sel)
+        // R5: strat_sel_r (locked while a quote could be in flight -- see
+        // mode_lock_cnt above), NOT the live strat_sel, which used to let a
+        // strat_sel change mid-flight silently swap in a different
+        // submodule's registers here.
+        unique case (strat_sel_r)
             3'd3:    begin q_valid=om_qv; q_bp=om_bp; q_bq=om_bq; q_ap=om_ap; q_aq=om_aq; end
             3'd4:    begin q_valid=as_qv; q_bp=as_bp; q_bq=as_bq; q_ap=as_ap; q_aq=as_aq; end
             3'd5:    begin q_valid=dm_qv; q_bp=dm_bp; q_bq=dm_bq; q_ap=dm_ap; q_aq=dm_aq; end

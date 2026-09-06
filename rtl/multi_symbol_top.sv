@@ -58,7 +58,8 @@
 
 module multi_symbol_top #(
     parameter int NSYMBOLS = 4,
-    parameter int NLEVELS  = 4
+    parameter int NLEVELS  = 4,
+    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000  // R10: see heartbeat_watchdog.sv
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -74,6 +75,17 @@ module multi_symbol_top #(
     output logic        risk_reject,
     output logic [2:0]  risk_reason,
 
+    // R10 (docs/24_industry_gap_analysis.pdf): hardware dead-man's-switch --
+    // see tick_to_trade_top.sv's identical ports for the full rationale.
+    input  logic         heartbeat = 1'b1,
+    input  logic         safety_clear = 1'b0,
+    output logic         watchdog_tripped,
+
+    // R11 (docs/24_industry_gap_analysis.pdf): crossed-book (best_bid >=
+    // best_ask) detection on the currently active symbol -- see
+    // tick_to_trade_top.sv's identical port for the full rationale.
+    output logic         book_crossed,
+
     // Strategy selection (see strategy_engine.sv) -- one shared brain, applies
     // to every symbol simultaneously:
     //   0 = imbalance taker   1 = OFI taker        -- one order per signal
@@ -83,12 +95,23 @@ module multi_symbol_top #(
 
     // Decision out (tagged with its symbol)
     output logic        m_axis_tvalid,
-    // verilator lint_off UNUSEDSIGNAL
     input  logic        m_axis_tready,
-    // verilator lint_on UNUSEDSIGNAL
+    // R1 (docs/23_risk_register.pdf): sticky, set the cycle a decision is
+    // presented while the consumer isn't ready to take it -- this module (like
+    // tick_to_trade_top.sv) has no output FIFO, so that decision is lost.
+    // Cleared only by rst_n. See tick_to_trade_top.sv's identical port for the
+    // full rationale.
+    output logic        decision_overflow,
     output logic [7:0]  decision_sym,
     output logic [71:0] m_axis_tdata,
     output logic        m_axis_tlast,
+
+    // R5 (docs/23_risk_register.pdf): surfaced so a host can wait for an
+    // in-flight maker quote to finish draining before changing strat_sel,
+    // instead of switching blind. High while state != S_IDLE in strategy_engine
+    // (maker modes only; always 0 for taker modes). See strategy_engine.sv's
+    // mode_lock_cnt for the matching RTL-side hazard fix.
+    output logic        quote_busy,
 
     // AXI-Lite latency readout
     input  logic [8:0]  s_axil_awaddr,  input  logic s_axil_awvalid, output logic s_axil_awready,
@@ -166,11 +189,6 @@ module multi_symbol_top #(
     // maker paths (an OPEN DESIGN QUESTION, not silently resolved here).
     logic        dec_valid, action;
     logic [31:0] order_price, order_size;
-    // Observability only, not surfaced as a port -- see tick_to_trade_top.sv's
-    // identical quote_busy comment for why.
-    // verilator lint_off UNUSEDSIGNAL
-    logic quote_busy;
-    // verilator lint_on UNUSEDSIGNAL
 
     // risk_check's running net position -- see the header risk-check note.
     logic signed [31:0] net_position;
@@ -253,7 +271,7 @@ module multi_symbol_top #(
     // (risk_check.sv's out_action is a pure passthrough of in_action, so the
     // two are identical the same cycle).
     // -----------------------------------------------------------------------
-    localparam int MID_DL_DEPTH = 68;   // matches SYM_DL_DEPTH below
+    localparam int MID_DL_DEPTH = 69;   // matches SYM_DL_DEPTH below
     logic [31:0] mid_dl [1:MID_DL_DEPTH];
     integer mdi;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -265,34 +283,30 @@ module multi_symbol_top #(
         end
     end
 
+    // Offsets updated 2026-09-05 for 3 RTL timing fixes made the same night
+    // (see rtl/strategy_engine.sv's shared-input-register header and
+    // rtl/strategy_avellaneda.sv's Stage E/E2 + F/F2 split headers):
+    //   mm/ofi_maker: +1 only (strategy_engine's new shared input register
+    //     hits every mode uniformly) -- 67/68 -> 68/69
+    //   avellaneda:   +1 shared register, +1 Stage E/E2 split, +1 Stage F/F2
+    //     split = +3 total, all inside avellaneda's own pipeline or its
+    //     shared strategy_engine input -- 9/10 -> 12/13
+    //   depth_maker:  +1 only (shared register; depth_maker's own internal
+    //     pipeline is untouched) -- 4/5 -> 5/6
+    // Caught by tb_multi_symbol_engine.py's
+    // test_strat_sel_switch_changes_shape_for_same_symbol dropping one side
+    // of a bid+ask pair once these drifted out of sync with the RTL changes.
     logic [31:0] maker_ref_price_c;
     always_comb begin
         unique case (strat_sel)
-            3'd2, 3'd3: maker_ref_price_c = action ? mid_dl[68] : mid_dl[67]; // mm / ofi_maker
-            3'd4:       maker_ref_price_c = action ? mid_dl[10] : mid_dl[9];  // avellaneda
-            3'd5:       maker_ref_price_c = action ? mid_dl[5]  : mid_dl[4];  // depth_maker
+            3'd2, 3'd3: maker_ref_price_c = action ? mid_dl[69] : mid_dl[68]; // mm / ofi_maker
+            3'd4:       maker_ref_price_c = action ? mid_dl[13] : mid_dl[12]; // avellaneda
+            3'd5:       maker_ref_price_c = action ? mid_dl[6]  : mid_dl[5];  // depth_maker
             default:    maker_ref_price_c = 32'd0;   // taker modes -- unused, see below
         endcase
     end
 
     wire [31:0] ref_price_c = maker_mode_c ? maker_ref_price_c : mid_r2;
-
-    risk_check u_risk (
-        .clk(clk), .rst_n(rst_n), .halt(halt),
-        .in_valid(dec_valid), .in_action(action),
-        .in_price(order_price), .in_size(order_size), .ref_price(ref_price_c),
-        .out_valid(risk_valid_c), .out_action(risk_action_c),
-        .out_price(risk_price_c), .out_size(risk_size_c),
-        .reject_valid(risk_reject_c), .reject_reason(risk_reason_c),
-        .net_position(net_position)
-    );
-
-    // Register the risk/decision stage one cycle. This breaks the long
-    // combinational chain book -> strategy -> risk -> (symbol mux) -> output pin
-    // that limited timing; costs +1 cycle of latency. (Matches tick_to_trade_top.)
-    logic        risk_valid, risk_action;
-    logic [31:0] risk_price, risk_size;
-    logic [7:0]  sym_d1, sym_d2, decision_sym_r;
 
     // -----------------------------------------------------------------------
     // Symbol delay LINE for the maker paths -- see this file's header for the
@@ -300,15 +314,16 @@ module multi_symbol_top #(
     // ago", a continuous shift regardless of book_update/strat_sel activity,
     // so tapping the right fixed offset for whichever mode is CURRENTLY
     // selected recovers the symbol that produced the decision now reaching
-    // risk_check's COMBINATIONAL input this cycle (risk_valid_c/risk_action_c
-    // below) -- maker_sym_c is sampled together with risk_valid_c in the SAME
-    // always_ff block, so it must be tapped at the cycle dec_valid/action are
-    // valid, one cycle BEFORE risk_valid/decision_sym_r become visible at
-    // m_axis_tvalid -- not at the m_axis_tvalid cycle itself.
+    // risk_check's combinational input THIS cycle (dec_valid/action below) --
+    // moved to run BEFORE risk_check (was after, tapping risk_action_c) so R2
+    // can feed risk_check the symbol for THIS order via `in_sym`, matching how
+    // maker_ref_price_c above already needed the same thing one block earlier
+    // for the collar reference. Uses `action` (not risk_action_c) for the same
+    // reason maker_ref_price_c does -- see that block's comment; the two
+    // signals are identical the same cycle (risk_check's out_action is a pure
+    // passthrough), this just avoids the tool inferring a false loop.
     //
-    // Per-mode offsets (book_update pulse / active_sym update cycle -> the
-    // cycle strategy_engine's decision_valid/action are valid for that
-    // order), derived from each maker's own pipeline depth (see
+    // Per-mode offsets, derived from each maker's own pipeline depth (see
     // strategy_market_maker.sv, strategy_ofi_maker.sv,
     // strategy_avellaneda.sv, strategy_depth_maker.sv, pipe_divu.sv) plus
     // strategy_engine's serialiser (+1 cycle bid, +1 more ask):
@@ -318,8 +333,13 @@ module multi_symbol_top #(
     //     -> BID offset 9, ASK 10
     //   depth_maker (3 registered stages to quote_valid, +1 serialiser)
     //     -> BID offset 4, ASK 5
+    // R3 (docs/23_risk_register.pdf): these offsets are asserted against each
+    // maker's ACTUAL measured trigger->quote_valid latency by
+    // multi_symbol_top_sym_tag_sva, bound in sim/pipeline_sva.sv (Questa-only)
+    // -- a future pipeline-depth change that isn't matched here now fails a
+    // regression instead of silently mistagging orders in the field.
     // -----------------------------------------------------------------------
-    localparam int SYM_DL_DEPTH = 68;
+    localparam int SYM_DL_DEPTH = 69;
     logic [7:0] sym_dl [1:SYM_DL_DEPTH];
     integer sdi;
     always_ff @(posedge clk or negedge rst_n) begin
@@ -331,22 +351,97 @@ module multi_symbol_top #(
         end
     end
 
-    // maker_mode_c is declared above (before risk_check) since the collar-
-    // reference fix needs it earlier; reused here unchanged.
+    // Taker chain (modes 0/1): symbol tag delayed 3 deep total to align with
+    // strategy_select's unchanged 2-cycle latency + this file's +1 risk
+    // register -- exactly the original scheme, untouched. sym_d1/sym_d2 are
+    // plain registers (not the delay LINE above) since the taker latency is
+    // fixed and short.
+    logic [7:0] sym_d1, sym_d2;
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            sym_d1 <= '0;
+            sym_d2 <= '0;
+        end else begin
+            sym_d1 <= active_sym;
+            sym_d2 <= sym_d1;
+        end
+    end
 
-    // risk_action_c is the SIDE of the decision currently at risk_check's
-    // combinational output (0 = bid, 1 = ask) -- reliable as a bid/ask
-    // discriminator only in maker mode, since strategy_engine's serialiser
-    // always emits bid (action=0) before ask (action=1) for one quote.
+    // maker_mode_c is declared above (before this block) since the collar-
+    // reference fix needs it earlier; reused here unchanged.
+    // Offsets updated 2026-09-05 -- same reason and same new values as
+    // maker_ref_price_c's mid_dl taps above (mid_dl and sym_dl always use
+    // identical offsets, one per maker mode).
     logic [7:0] maker_sym_c;
     always_comb begin
         unique case (strat_sel)
-            3'd2, 3'd3: maker_sym_c = risk_action_c ? sym_dl[68] : sym_dl[67]; // mm / ofi_maker
-            3'd4:       maker_sym_c = risk_action_c ? sym_dl[10] : sym_dl[9];  // avellaneda
-            3'd5:       maker_sym_c = risk_action_c ? sym_dl[5]  : sym_dl[4];  // depth_maker
+            3'd2, 3'd3: maker_sym_c = action ? sym_dl[69] : sym_dl[68]; // mm / ofi_maker
+            3'd4:       maker_sym_c = action ? sym_dl[13] : sym_dl[12]; // avellaneda
+            3'd5:       maker_sym_c = action ? sym_dl[6]  : sym_dl[5];  // depth_maker
             default:    maker_sym_c = 8'd0;   // taker modes -- unused, see below
         endcase
     end
+
+    // The symbol that produced the order CURRENTLY at dec_valid/action, valid
+    // the same cycle as risk_check's combinational inputs below -- fed to
+    // risk_check as `in_sym` (R2) and latched into decision_sym_r alongside
+    // the rest of the risk-registered stage further down.
+    wire [7:0] cur_sym_c = maker_mode_c ? maker_sym_c : sym_d2;
+
+    // R2 (docs/23_risk_register.pdf): sub-divide the SAME firm-wide exposure
+    // cap across symbols rather than letting each symbol trade against the
+    // full amount -- MAX_POSITION_FIRMWIDE matches risk_check.sv's own
+    // MAX_POSITION default, and NSYMBOLS * MAX_POSITION_PER_SYMBOL_C ==
+    // MAX_POSITION_FIRMWIDE by construction, so the aggregate check stays
+    // non-binding whenever every symbol is within its own equal share -- one
+    // symbol saturating ITS share can no longer block any other symbol's
+    // orders (see tb_multi_symbol_starvation.sv).
+    localparam int MAX_POSITION_FIRMWIDE     = 1000;
+    localparam int MAX_POSITION_PER_SYMBOL_C = MAX_POSITION_FIRMWIDE / ((NSYMBOLS < 1) ? 1 : NSYMBOLS);
+
+    // -----------------------------------------------------------------------
+    // R10: hardware dead-man's-switch (see tick_to_trade_top.sv)
+    // -----------------------------------------------------------------------
+    heartbeat_watchdog #(.TIMEOUT_CYCLES(WATCHDOG_TIMEOUT_CYCLES)) u_watchdog (
+        .clk      (clk),
+        .rst_n    (rst_n),
+        .heartbeat(heartbeat),
+        .clear    (safety_clear),
+        .tripped  (watchdog_tripped)
+    );
+
+    // -----------------------------------------------------------------------
+    // R11: crossed-book detection on the active symbol (see tick_to_trade_top.sv)
+    // -----------------------------------------------------------------------
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)                                book_crossed <= 1'b0;
+        else if (safety_clear)                      book_crossed <= 1'b0;
+        else if (book_valid && (bbid_p >= bask_p))  book_crossed <= 1'b1;
+    end
+
+    wire effective_halt = halt || watchdog_tripped || book_crossed;
+
+    risk_check #(
+        .MAX_POSITION           (MAX_POSITION_FIRMWIDE),
+        .NSYMBOLS               (NSYMBOLS),
+        .MAX_POSITION_PER_SYMBOL(MAX_POSITION_PER_SYMBOL_C)
+    ) u_risk (
+        .clk(clk), .rst_n(rst_n), .halt(effective_halt),
+        .in_valid(dec_valid), .in_action(action),
+        .in_price(order_price), .in_size(order_size), .ref_price(ref_price_c),
+        .in_sym(cur_sym_c),
+        .out_valid(risk_valid_c), .out_action(risk_action_c),
+        .out_price(risk_price_c), .out_size(risk_size_c),
+        .reject_valid(risk_reject_c), .reject_reason(risk_reason_c),
+        .net_position(net_position)
+    );
+
+    // Register the risk/decision stage one cycle. This breaks the long
+    // combinational chain book -> strategy -> risk -> (symbol mux) -> output pin
+    // that limited timing; costs +1 cycle of latency. (Matches tick_to_trade_top.)
+    logic        risk_valid, risk_action;
+    logic [31:0] risk_price, risk_size;
+    logic [7:0]  decision_sym_r;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -356,8 +451,7 @@ module multi_symbol_top #(
             risk_size      <= '0;
             risk_reject    <= 1'b0;
             risk_reason    <= 3'd0;
-            sym_d1         <= '0;
-            sym_d2         <= '0;
+            decision_overflow <= 1'b0;
             decision_sym_r <= '0;
         end else begin
             risk_valid     <= risk_valid_c;
@@ -366,17 +460,12 @@ module multi_symbol_top #(
             risk_size      <= risk_size_c;
             risk_reject    <= risk_reject_c;
             risk_reason    <= risk_reason_c;
-            // Taker chain (modes 0/1): delay the symbol tag 3 deep to align
-            // with strategy_select's unchanged 2-cycle latency + this file's
-            // +1 risk register -- exactly the original scheme, untouched.
-            sym_d1         <= active_sym;
-            sym_d2         <= sym_d1;
-            // Maker modes (2-5) use the sym_dl tap computed above instead,
-            // since their latency is far longer and mode-dependent (see the
-            // header). Selected on the CURRENT strat_sel/action at the same
-            // cycle risk_valid_c/risk_action_c are sampled, so this stays in
-            // lock-step with risk_valid below.
-            decision_sym_r <= maker_mode_c ? maker_sym_c : sym_d2;
+            // cur_sym_c is sampled the same cycle as risk_valid_c/dec_valid
+            // above, so this stays in lock-step with risk_valid below.
+            decision_sym_r <= cur_sym_c;
+            // R1 (docs/23_risk_register.pdf): see the decision_overflow port
+            // comment. Sticky; cleared only by rst_n.
+            if (m_axis_tvalid && !m_axis_tready) decision_overflow <= 1'b1;
         end
     end
 

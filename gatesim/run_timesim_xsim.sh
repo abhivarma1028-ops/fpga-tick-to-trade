@@ -20,7 +20,14 @@ echo "=== xelab: elaborate (implemented netlist => SIMPRIM lib FIRST; SDF embedd
 # (IBUFCTRL/INBUF/RAMD64E), so simprims_ver + secureip must resolve BEFORE
 # unisims_ver, otherwise the cells bind to the functional unisim models which
 # refuse to simulate implemented netlists.
-xelab -timescale 1ps/1ps -mt 4 -v 1 \
+#
+# -v 0 (was -v 1): this design now carries 6 full strategy engines' worth of
+# divider pipelines, each contributing thousands of individual SDF port/IOPATH
+# delay INFO lines at -v 1 -- verified 2026-09-05 that -v 1 made a single
+# elaboration run write 76MB+ of log and run 70+ minutes before being killed,
+# while -v 0 elaborates the identical design in under a minute. Same delays
+# are applied either way; only the reporting volume differs.
+xelab -timescale 1ps/1ps -mt 4 -v 0 \
       -L simprims_ver -L secureip -L unisims_ver \
       tb_timesim glbl -s tb_snapshot -log xelab_run.log
 

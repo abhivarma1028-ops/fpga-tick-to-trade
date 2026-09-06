@@ -41,6 +41,13 @@ module handshake_mcp #(
     logic             req_tog;
     logic [WIDTH-1:0] data_hold;
     logic             ack_sync;                    // dst ack toggle, back in src domain
+    logic             ack_tog;                     // declared here: used below at u_ack
+                                                     // before its driving always_ff (dst
+                                                     // side) further down -- QuestaSim's
+                                                     // vlog errors on the implicit-net/
+                                                     // explicit-decl clash if this stays
+                                                     // where it was declared (with req_d/
+                                                     // req_d_q); Verilator tolerated it.
 
     assign src_ready = (req_tog == ack_sync);      // idle when req and ack agree
 
@@ -58,7 +65,7 @@ module handshake_mcp #(
     );
 
     // ---- destination: sync req toggle, capture the held bus, ack ----
-    logic req_d, req_d_q, ack_tog;
+    logic req_d, req_d_q;
     sync_2ff #(.STAGES(STAGES)) u_req (
         .clk(dst_clk), .rst_n(dst_rst_n), .d(req_tog), .q(req_d)
     );

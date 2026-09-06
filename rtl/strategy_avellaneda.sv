@@ -30,9 +30,10 @@
 //      Python and passed in as DELTA_CONST_TICKS. There is no ln() in this
 //      file. See the derivation comment above that parameter.
 //
-// Net effect: this maker's latency is ~10 cycles (window update -> variance ->
-// two small multiplies -> quote), against ~66-90 cycles for the two
-// divider-based makers. Trading a division for a wider (but shallow) multiply
+// Net effect: this maker's latency is ~12 cycles (window update -> variance ->
+// two small multiplies -> quote; was ~10 before the Stage E/E2 and F/F2
+// splits, 2026-09-05, for 250 MHz clk_core timing -- see their headers),
+// against ~66-90 cycles for the two divider-based makers. Trading a division for a wider (but shallow) multiply
 // chain is the entire design idea.
 //
 // State: a WINDOW-deep shift register of mid-to-mid diffs plus their running
@@ -278,25 +279,54 @@ module strategy_avellaneda #(
     end
 
     // =====================================================================
-    // Stage E: m2 = m1 * t_left ;  term_ticks = (m2 >> (GAMMA_SHIFT+HORIZON_SHIFT)),
-    //          saturated to a signed 32-bit tick offset
+    // Stage E: m2 = m1 * t_left, registered raw (no post-processing)
     // =====================================================================
+    // Split from a former single Stage E (now E+E2) for the SAME reason
+    // Stage C/C2 and the original skew multiply were split (see their
+    // headers): post-route timing at 250 MHz clk_core (cdc_brain_top,
+    // 2026-09-05) showed this multiply chained straight into the
+    // shift+saturate below misses timing -- WNS -0.860 ns,
+    // m1_r_reg -> [DSP multiply] -> shift/compare/mux -> term_e_reg. Fixing
+    // the strategy_engine input fan-out (same build) dropped WNS from
+    // -1.072 to -0.860 and exposed this as the next-worst path -- same
+    // "multiply chained into other logic" shape as before, same fix again.
     localparam int M2_W = M1_W + TLEFT_W;
     logic                valid_e;
     logic [31:0]          fair_e;
     logic signed [31:0]   inv_e;
-    logic signed [31:0]   term_e;
+    logic [M2_W-1:0]      m2_r;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            valid_e <= 1'b0; fair_e <= '0; inv_e <= '0; term_e <= '0;
+            valid_e <= 1'b0; fair_e <= '0; inv_e <= '0; m2_r <= '0;
         end else begin
             valid_e <= valid_d;
             fair_e  <= fair_d;
             inv_e   <= inv_d;
-            if (valid_d) begin
-                automatic logic [M2_W-1:0] m2 = M2_W'(m1_r) * M2_W'(tleft_d);
-                automatic logic [M2_W-1:0] shifted = m2 >> (GAMMA_SHIFT + HORIZON_SHIFT);
+            m2_r    <= M2_W'(m1_r) * M2_W'(tleft_d);
+        end
+    end
+
+    // =====================================================================
+    // Stage E2: term_ticks = (m2 >> (GAMMA_SHIFT+HORIZON_SHIFT)), saturated
+    // to a signed 32-bit tick offset -- consumes Stage E's already-
+    // registered m2_r, so this stage is just a shift/compare/mux, no
+    // multiply.
+    // =====================================================================
+    logic                valid_e2;
+    logic [31:0]          fair_e2;
+    logic signed [31:0]   inv_e2;
+    logic signed [31:0]   term_e;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            valid_e2 <= 1'b0; fair_e2 <= '0; inv_e2 <= '0; term_e <= '0;
+        end else begin
+            valid_e2 <= valid_e;
+            fair_e2  <= fair_e;
+            inv_e2   <= inv_e;
+            if (valid_e) begin
+                automatic logic [M2_W-1:0] shifted = m2_r >> (GAMMA_SHIFT + HORIZON_SHIFT);
                 // saturate into a signed 32-bit tick offset (never realistically hit)
                 term_e <= (shifted > M2_W'(32'sh7FFFFFFF)) ? 32'sh7FFFFFFF
                         : shifted[31:0];
@@ -305,7 +335,8 @@ module strategy_avellaneda #(
     end
 
     // =====================================================================
-    // Stage F: skew (needs the inv_e*term_e multiply) and half, both clamped
+    // Stage F: skew_raw = inv_e2*term_e multiply, registered raw; half, fully
+    // computed and clamped (no multiply, so it fits in this cycle already)
     // =====================================================================
     // Split from the former single Stage F (now F+G) because post-route gate-
     // level timing (not caught by any behavioral sim) showed this multiply
@@ -316,25 +347,29 @@ module strategy_avellaneda #(
     // "one cycle tries to do a multiply AND everything after it" shape as
     // latency_counter.sv's original -0.067 ns miss -- same fix, one more
     // pipeline stage between the multiply and what consumes its result.
+    //
+    // SPLIT AGAIN 2026-09-05 (now F+F2, this docstring's original split
+    // become insufficient): at 250 MHz clk_core (cdc_brain_top), the SAME
+    // multiply chained into just the skew clamp alone (not the whole
+    // subtract/compare/mux chain anymore, that was already fixed by the
+    // split above) still missed: WNS -0.519 ns,
+    // inv_e2_reg -> [DSP multiply] -> clamp -> skew_f_reg. Same fix, same
+    // shape, one cycle deeper: register the raw product, clamp it next cycle.
     logic                valid_f;
     logic [31:0]          fair_f;
     logic signed [31:0]   inv_f;
-    logic signed [63:0]   skew_f, half_f;
+    logic signed [63:0]   skew_raw_r, half_f;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            valid_f <= 1'b0; fair_f <= '0; inv_f <= '0; skew_f <= '0; half_f <= '0;
+            valid_f <= 1'b0; fair_f <= '0; inv_f <= '0; skew_raw_r <= '0; half_f <= '0;
         end else begin
-            valid_f <= valid_e;
-            fair_f  <= fair_e;
-            inv_f   <= inv_e;
-            if (valid_e) begin
-                automatic logic signed [63:0] skew_raw, delta, half_raw;
-
-                skew_raw = 64'(inv_e) * 64'(term_e);
-                skew_f  <= (skew_raw >  64'(MAX_SKEW_TICKS)) ?  64'(MAX_SKEW_TICKS)
-                         : (skew_raw < -64'(MAX_SKEW_TICKS)) ? -64'(MAX_SKEW_TICKS)
-                         : skew_raw;
+            valid_f    <= valid_e2;
+            fair_f     <= fair_e2;
+            inv_f      <= inv_e2;
+            skew_raw_r <= 64'(inv_e2) * 64'(term_e);
+            if (valid_e2) begin
+                automatic logic signed [63:0] delta, half_raw;
 
                 delta    = 64'(term_e) + 64'(DELTA_CONST_TICKS);
                 half_raw = delta >>> 1;
@@ -346,8 +381,35 @@ module strategy_avellaneda #(
     end
 
     // =====================================================================
-    // Stage G: reservation, bid/ask, position guard -- consumes Stage F's
-    // already-registered (and already-clamped) skew_f/half_f, so this stage
+    // Stage F2: clamp the registered skew_raw_r into skew_f -- consumes
+    // Stage F's already-registered product, so this stage is just a
+    // compare/clamp, no multiply. half_f/valid/fair/inv pass through
+    // unchanged, kept in lockstep with skew_f for Stage G.
+    // =====================================================================
+    logic                valid_f2;
+    logic [31:0]          fair_f2;
+    logic signed [31:0]   inv_f2;
+    logic signed [63:0]   skew_f, half_f2;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            valid_f2 <= 1'b0; fair_f2 <= '0; inv_f2 <= '0; skew_f <= '0; half_f2 <= '0;
+        end else begin
+            valid_f2 <= valid_f;
+            fair_f2  <= fair_f;
+            inv_f2   <= inv_f;
+            half_f2  <= half_f;
+            if (valid_f) begin
+                skew_f <= (skew_raw_r >  64'(MAX_SKEW_TICKS)) ?  64'(MAX_SKEW_TICKS)
+                        : (skew_raw_r < -64'(MAX_SKEW_TICKS)) ? -64'(MAX_SKEW_TICKS)
+                        : skew_raw_r;
+            end
+        end
+    end
+
+    // =====================================================================
+    // Stage G: reservation, bid/ask, position guard -- consumes Stage F2's
+    // already-registered (and already-clamped) skew_f/half_f2, so this stage
     // is just adds/compares/muxes, no multiply.
     // =====================================================================
     logic                quote_valid_r;
@@ -358,19 +420,19 @@ module strategy_avellaneda #(
             quote_valid_r <= 1'b0;
             bid_price_r <= '0; bid_qty_r <= '0; ask_price_r <= '0; ask_qty_r <= '0;
         end else begin
-            quote_valid_r <= valid_f;
-            if (valid_f) begin
+            quote_valid_r <= valid_f2;
+            if (valid_f2) begin
                 automatic logic signed [63:0] reservation, bid_c, ask_c;
                 automatic logic [31:0]        bidq_c, askq_c;
 
-                reservation = 64'(fair_f) - skew_f;
-                bid_c       = reservation - half_f;
-                ask_c       = reservation + half_f;
+                reservation = 64'(fair_f2) - skew_f;
+                bid_c       = reservation - half_f2;
+                ask_c       = reservation + half_f2;
                 if (ask_c <= bid_c) ask_c = bid_c + 64'sd1;
 
                 bidq_c = QUOTE_SIZE; askq_c = QUOTE_SIZE;
-                if (inv_f + QUOTE_SIZE > MAX_POSITION)  bidq_c = 32'd0;
-                if (inv_f - QUOTE_SIZE < -MAX_POSITION) askq_c = 32'd0;
+                if (inv_f2 + QUOTE_SIZE > MAX_POSITION)  bidq_c = 32'd0;
+                if (inv_f2 - QUOTE_SIZE < -MAX_POSITION) askq_c = 32'd0;
 
                 bid_price_r <= (bid_c < 0 || bidq_c == 0) ? 32'd0 : bid_c[31:0];
                 bid_qty_r   <= bidq_c;

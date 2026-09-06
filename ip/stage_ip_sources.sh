@@ -64,7 +64,7 @@ stage rtl_brain       rtl/tick_to_trade_top.sv rtl/strategy_engine.sv \
                       rtl/strategy_depth_maker.sv \
                       rtl/pipe_divu.sv \
                       rtl/itch_parser.sv rtl/order_book_m2.sv \
-                      rtl/risk_check.sv rtl/latency_counter.sv \
+                      rtl/risk_check.sv rtl/heartbeat_watchdog.sv rtl/latency_counter.sv \
                    -- $X/rtl_brain_ooc.xdc
 
 echo

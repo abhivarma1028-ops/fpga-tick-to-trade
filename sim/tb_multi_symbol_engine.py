@@ -284,23 +284,37 @@ async def test_strat_sel_switch_changes_shape_for_same_symbol(dut):
     assert first_taker['sym'] == 3, f"wrong symbol tag: {first_taker}"
     assert first_taker['action'] == 0, f"expected BUY: {first_taker}"
 
-    # Clear symbol 3's resting orders before the maker phase -- leaving them
-    # would let the new bid/ask land as non-touch levels (or cross the old
-    # resting ask), which is a book-construction issue in THIS test, not a
-    # strategy_engine/multi_symbol_top correctness question. The taker keeps
-    # repeating its decision every cycle (documented behaviour, see this
-    # file's header) for as long as the old book stays valid and unchanged,
-    # which is still true for a while during the deletes' RESCAN latency --
-    # so stop this collector and start a FRESH one only once the switch to
-    # maker mode has actually happened, rather than trying to filter out an
-    # unbounded number of taker repeats from a shared list.
+    # Fully reset the DUT before the maker phase, rather than just clearing
+    # symbol 3's resting orders. Two independent reasons:
+    #  1. (book) leaving the old resting orders in place would let the new
+    #     bid/ask land as non-touch levels (or cross the old resting ask) --
+    #     a book-construction issue in THIS test, not a strategy_engine/
+    #     multi_symbol_top correctness question.
+    #  2. (risk) risk_check's R2 per-symbol position sub-limit
+    #     (MAX_POSITION_PER_SYMBOL_C = MAX_POSITION_FIRMWIDE/NSYMBOLS = 250
+    #     shares here) is real, running state that is NOT cleared by simply
+    #     deleting resting book orders -- the taker phase's accepted BUY
+    #     above already moved symbol 3's running position most of the way to
+    #     that 250-share cap. Left in place, the depth_maker's own +75-share
+    #     BID leg below tips it over and gets legitimately REJECTED by
+    #     risk_check (reject_reason == R_POSITION) while the offsetting -75
+    #     ASK leg (which only reduces exposure) sails through -- silently
+    #     dropping exactly one side of the pair. Caught by instrumenting
+    #     risk_check's reject_valid/reject_reason combinationally: the BID's
+    #     ref_price/collar math was already correct at that cycle (ruling out
+    #     the per-mode mid_dl/sym_dl offsets), it was purely the leftover
+    #     inventory from an unrelated, earlier phase of THIS test tripping a
+    #     real (and correctly-working) risk control that has nothing to do
+    #     with what this test is actually trying to prove. A full reset()
+    #     clears risk_check's running position (and the book), so the deletes
+    #     this used to send are no longer needed.
     task.cancel()
-    await drive_framed(dut, sym.delete(ref=1))
-    await drive_framed(dut, sym.delete(ref=2))
+    await reset(dut)
 
     dut.strat_sel.value = MODE_DM
     await RisingEdge(dut.clk)
     results, task = start_collector(dut)
+
     await add_pair(dut, sym, bid_ref=4, ask_ref=3,
                    bid_px=3_100_000, ask_px=3_100_400)
     await ClockCycles(dut.clk, DM_SETTLE)

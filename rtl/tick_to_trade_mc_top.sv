@@ -244,12 +244,34 @@ module tick_to_trade_mc_top #(
         .halt           (halt_core),
         .risk_reject    (risk_reject_core),
         .risk_reason    (risk_reason_core),
+        // R10/R11 (docs/24_industry_gap_analysis.pdf): a real heartbeat would
+        // need its own clk_host -> clk_core crossing (sync_2ff, same as
+        // `halt` above) -- deferred to the same next-repackage integration
+        // pass as decision_overflow/quote_busy above. Left at their port
+        // defaults (heartbeat tied healthy, safety_clear low) so the
+        // watchdog/crossed-book guards stay inert here rather than silently
+        // tripping with no host ever able to pet or clear them.
+        /* verilator lint_off PINCONNECTEMPTY */
+        .watchdog_tripped(),
+        .book_crossed    (),
+        /* verilator lint_on PINCONNECTEMPTY */
         .strat_sel      (strat_sel_core),
 
         .m_axis_tvalid  (core_m_tvalid),
         .m_axis_tready  (core_m_tready),
         .m_axis_tdata   (core_m_tdata),
         .m_axis_tlast   (core_m_tlast),
+        // R1: u_core's own decision_overflow (docs/23_risk_register.pdf) is
+        // redundant here -- core_m_tready is u_egress's real FIFO back-
+        // pressure (see section 4 below), which already has its own
+        // decision_overflow_core detecting the same condition with real
+        // elasticity behind it. Left unconnected; not wired through this
+        // wrapper's own port list -- deferred integration, see this file's
+        // header note on ports that ripple through the packaged IP.
+        /* verilator lint_off PINCONNECTEMPTY */
+        .decision_overflow (),
+        .quote_busy         (),
+        /* verilator lint_on PINCONNECTEMPTY */
 
         .s_axil_awaddr  (c_awaddr),
         .s_axil_awvalid (c_awvalid),

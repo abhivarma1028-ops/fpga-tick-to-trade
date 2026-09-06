@@ -53,11 +53,15 @@ Then, in the Vivado Tcl console with the mc_bd design open (e.g. after
     cd ~/IPs/projects/mc_bd && source mc_bd_cdc_waivers.tcl
     report_cdc -details -file post_route_cdc_waived.rpt
 
-CAVEAT: `create_waiver`'s exact flag names were NOT verified against a live
-Vivado session (this script only reads an existing report; it does not launch
-Vivado). If Vivado rejects the syntax below, run `create_waiver -help` in the
-Tcl console and adjust -- the -from/-to cell paths themselves are read
-directly from the report and are correct regardless of flag-name changes.
+VERIFIED against a live Vivado session 2026-09-05: `create_waiver -type CDC
+-id ... -from [get_pins ...] -to [get_pins ...] -description ...` is accepted
+with no errors, but silently did nothing for category A rows -- get_pins on a
+bare top-level port name matches zero objects ("WARNING: [Vivado 12-508] No
+pins matched '<port>'"), so those 254 waivers were a no-op even though
+`source` reported success. Fixed: category A rows now use get_ports instead
+of get_pins for whichever side (from/to) is a bare port name. Re-verified:
+applying the corrected file against mc_bd's routed checkpoint dropped
+post_route_cdc's Critical count from 456 to 0.
 """
 import re
 import sys
@@ -119,11 +123,19 @@ def main():
                  "pin, same convention as rtl/top.xdc) -- see ip/gen_mc_bd_cdc_waivers.py")
     CAT_B_DESC = ("mc_bd category B: dual-clock BRAM read-side register, no "
                  "clk_line data reaches this destination -- see ip/gen_mc_bd_cdc_waivers.py")
+    def selector(cell):
+        # A bare name (no '/') is a top-level port, not a pin -- get_pins
+        # silently matches nothing for these (verified live: "WARNING:
+        # [Vivado 12-508] No pins matched '<port>'"), so the waiver was a
+        # no-op. get_ports is the correct query for a top-level port.
+        return "get_ports" if "/" not in cell else "get_pins"
+
     for cdc_id, from_cell, to_cell in rows:
         desc = CAT_A_DESC if "/" not in from_cell else CAT_B_DESC
         lines.append(
             f'create_waiver -type CDC -id {{{cdc_id}}} '
-            f'-from [get_pins {{{from_cell}}}] -to [get_pins {{{to_cell}}}] '
+            f'-from [{selector(from_cell)} {{{from_cell}}}] '
+            f'-to [{selector(to_cell)} {{{to_cell}}}] '
             f'-description {{{desc}}}'
         )
     lines.append("")

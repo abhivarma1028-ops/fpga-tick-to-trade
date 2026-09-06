@@ -4,7 +4,8 @@
 // Pre-trade risk check (SEC Rule 15c3-5) gates the decision; see risk_check.sv
 
 module tick_to_trade_top #(
-    parameter int BYTES_PER_BEAT = 8   // itch_parser's N; default 64-bit s_axis_tdata
+    parameter int BYTES_PER_BEAT = 8,   // itch_parser's N; default 64-bit s_axis_tdata
+    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000  // R10: see heartbeat_watchdog.sv
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -20,6 +21,25 @@ module tick_to_trade_top #(
     input  logic        halt,          // kill switch: 1 = block all orders
     output logic        risk_reject,   // an order was blocked by a risk check
     output logic [2:0]  risk_reason,   // why (see risk_check.sv)
+
+    // R10 (docs/24_industry_gap_analysis.pdf): hardware dead-man's-switch.
+    // Host pulses `heartbeat` periodically; TIMEOUT_CYCLES of silence force a
+    // halt independent of the host's own `halt` line (which a crashed/hung
+    // host obviously can't assert). Defaults to constant 1 (always healthy),
+    // so leaving it unconnected is a no-op -- opt-in. `safety_clear`
+    // acknowledges a trip WITHOUT resetting the trading core (rst_n would
+    // also wipe net_position/the order book -- see heartbeat_watchdog.sv).
+    input  logic         heartbeat = 1'b1,
+    input  logic         safety_clear = 1'b0,
+    output logic         watchdog_tripped,
+
+    // R11 (docs/24_industry_gap_analysis.pdf): defense-in-depth against a
+    // corrupted/malformed upstream message (or a latent order_book_m2 bug)
+    // producing an impossible best_bid >= best_ask book -- rather than let
+    // the strategy/risk-check compute a collar/skew off nonsense, force a
+    // halt. Sticky; cleared by `safety_clear` (same as watchdog_tripped, NOT
+    // by rst_n alone -- an operator should look before resuming).
+    output logic         book_crossed,
 
     // Per-level book PRICES (observability). Width is 4*32 = 128b, matching
     // the NLEVELS=4 localparam declared further down (a fixed local constant,
@@ -44,11 +64,36 @@ module tick_to_trade_top #(
 
     // Decision stream out (to DMA → PS → IBKR bridge)
     output logic        m_axis_tvalid,
-    // verilator lint_off UNUSEDSIGNAL
-    input  logic        m_axis_tready, // no back-pressure: one beat per decision
-    // verilator lint_on UNUSEDSIGNAL
+    input  logic        m_axis_tready, // see decision_overflow below -- no FIFO here, so
+                                        // low tready for the cycle a decision is presented
+                                        // does lose it; that is now DETECTED, not silent.
     output logic [71:0] m_axis_tdata,  // {action[7:0], price[31:0], size[31:0]}
     output logic        m_axis_tlast,
+
+    // R1 (docs/23_risk_register.pdf): sticky, set the cycle a decision is
+    // presented (m_axis_tvalid) while the consumer isn't ready to take it.
+    // This module has no output FIFO/skid buffer -- m_axis_tdata is simply
+    // overwritten by the next decision, so a low m_axis_tready here silently
+    // lost a real trading decision before this flag existed. Matches the
+    // existing decision_overflow contract on the CDC path (see
+    // tick_to_trade_mc_top.sv's u_egress) -- if this module is wrapped by
+    // tick_to_trade_mc_top, that path's own axis_async_fifo already provides
+    // real elasticity/back-pressure, so this flag is expected to stay 0 there;
+    // it earns its keep when this module is used directly (e.g. gate-level
+    // sim, the AWS F2 CL wrapper) against a consumer that can actually stall.
+    // Cleared only by rst_n -- decide how the host is meant to notice/react to
+    // it (poll via a future AXI-Lite bit, treat as fatal, etc.) as part of the
+    // deferred integration pass; not decided here.
+    output logic        decision_overflow,
+
+    // R5 (docs/23_risk_register.pdf): surfaced so a host can wait for an
+    // in-flight maker quote to finish draining before changing strat_sel,
+    // instead of switching blind (previously internal-only, see
+    // strategy_engine.sv). High while a two-sided quote is mid-emission
+    // (maker modes only; always 0 for taker modes). See strategy_engine.sv's
+    // mode_lock_cnt for the matching RTL-side hazard fix, which holds even if
+    // a host ignores this port.
+    output logic        quote_busy,
 
     // AXI-Lite slave — latency counter histogram readout
     input  logic [8:0]  s_axil_awaddr,
@@ -171,10 +216,6 @@ module tick_to_trade_top #(
     // quote arriving now is dropped. Not surfaced as a port yet -- doing so
     // would ripple through the RTL_Brain IP, the CL wrapper and the mc_top
     // wrapper, so it waits for the next repackage.
-    // verilator lint_off UNUSEDSIGNAL
-    logic quote_busy;
-    // verilator lint_on UNUSEDSIGNAL
-
     strategy_engine #(.NLEVELS(NLEVELS)) u_strategy (
         .clk            (clk),
         .rst_n          (rst_n),
@@ -229,10 +270,34 @@ module tick_to_trade_top #(
         end
     end
 
+    // -----------------------------------------------------------------------
+    // R10: hardware dead-man's-switch
+    // -----------------------------------------------------------------------
+    heartbeat_watchdog #(.TIMEOUT_CYCLES(WATCHDOG_TIMEOUT_CYCLES)) u_watchdog (
+        .clk      (clk),
+        .rst_n    (rst_n),
+        .heartbeat(heartbeat),
+        .clear    (safety_clear),
+        .tripped  (watchdog_tripped)
+    );
+
+    // -----------------------------------------------------------------------
+    // R11: crossed-book detection (best_bid >= best_ask should never happen)
+    // -----------------------------------------------------------------------
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n)                                     book_crossed <= 1'b0;
+        else if (safety_clear)                           book_crossed <= 1'b0;
+        else if (book_valid && (bbid_p >= bask_p))       book_crossed <= 1'b1;
+    end
+
+    // Any of the three -- host halt, dead host, or an impossible book --
+    // blocks every order the same way. See risk_check.sv's own R_HALT reason.
+    wire effective_halt = halt || watchdog_tripped || book_crossed;
+
     risk_check u_risk (
         .clk          (clk),
         .rst_n        (rst_n),
-        .halt         (halt),
+        .halt         (effective_halt),
         .in_valid     (dec_valid),
         .in_action    (action),
         .in_price     (order_price),
@@ -318,13 +383,16 @@ module tick_to_trade_top #(
     // -----------------------------------------------------------------------
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
-            m_axis_tvalid <= 1'b0;
-            m_axis_tlast  <= 1'b0;
-            m_axis_tdata  <= '0;
+            m_axis_tvalid     <= 1'b0;
+            m_axis_tlast      <= 1'b0;
+            m_axis_tdata      <= '0;
+            decision_overflow <= 1'b0;
         end else begin
             m_axis_tvalid <= risk_valid;
             m_axis_tlast  <= risk_valid;
             m_axis_tdata  <= {{7{1'b0}}, risk_action, risk_price, risk_size};
+            // R1: see decision_overflow port comment. Sticky; cleared only by rst_n.
+            if (m_axis_tvalid && !m_axis_tready) decision_overflow <= 1'b1;
         end
     end
 
