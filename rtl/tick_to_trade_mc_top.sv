@@ -254,6 +254,12 @@ module tick_to_trade_mc_top #(
         /* verilator lint_off PINCONNECTEMPTY */
         .watchdog_tripped(),
         .book_crossed    (),
+        // R12/R16 (docs/24_industry_gap_analysis.pdf): same deferral as
+        // watchdog_tripped/book_crossed above -- invalid_strat_sel and
+        // volatility_tripped both clear via safety_clear, which is tied low
+        // (at its port default) here for the same reason.
+        .invalid_strat_sel (),
+        .volatility_tripped(),
         /* verilator lint_on PINCONNECTEMPTY */
         .strat_sel      (strat_sel_core),
 

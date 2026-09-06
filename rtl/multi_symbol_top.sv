@@ -59,7 +59,15 @@
 module multi_symbol_top #(
     parameter int NSYMBOLS = 4,
     parameter int NLEVELS  = 4,
-    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000  // R10: see heartbeat_watchdog.sv
+    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000,  // R10: see heartbeat_watchdog.sv
+    // R13: see absolute_order_guard.sv
+    parameter int unsigned MIN_ORDER_PRICE_TICKS = 32'd1,
+    parameter int unsigned MAX_ORDER_PRICE_TICKS = 32'd100_000_000,
+    parameter int unsigned MIN_ORDER_SIZE_SHARES = 32'd1,
+    parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd1_000_000,
+    // R16: see volatility_breaker.sv
+    parameter int VOL_WINDOW_CYCLES  = 1000,
+    parameter int VOL_MAX_MOVE_TICKS = 50_000
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -85,6 +93,16 @@ module multi_symbol_top #(
     // best_ask) detection on the currently active symbol -- see
     // tick_to_trade_top.sv's identical port for the full rationale.
     output logic         book_crossed,
+
+    // R12 (docs/24_industry_gap_analysis.pdf): fail-safe front-end for
+    // strat_sel -- see strat_sel_guard.sv's header and tick_to_trade_top.sv's
+    // identical port for the full rationale.
+    output logic         invalid_strat_sel,
+
+    // R16 (docs/24_industry_gap_analysis.pdf): circuit breaker on abnormal
+    // book price velocity -- see volatility_breaker.sv's header and
+    // tick_to_trade_top.sv's identical port for the full rationale.
+    output logic         volatility_tripped,
 
     // Strategy selection (see strategy_engine.sv) -- one shared brain, applies
     // to every symbol simultaneously:
@@ -193,10 +211,32 @@ module multi_symbol_top #(
     // risk_check's running net position -- see the header risk-check note.
     logic signed [31:0] net_position;
 
+    // -----------------------------------------------------------------------
+    // R12: fail-safe front-end for strat_sel -- see strat_sel_guard.sv's
+    // header. strat_sel_safe (NOT the raw strat_sel port) feeds u_strategy
+    // AND every downstream consumer below (maker_mode_c, maker_ref_price_c,
+    // maker_sym_c) -- those muxes must select on the exact same value
+    // strategy_engine itself used internally, or a host writing an
+    // out-of-range code could desync this file's collar/symbol-tag taps from
+    // strategy_engine's own strat_sel_r the same way an unrelated offset drift
+    // did earlier (see tb_multi_symbol_engine.py's
+    // test_strat_sel_switch_changes_shape_for_same_symbol header note).
+    // -----------------------------------------------------------------------
+    logic [2:0] strat_sel_safe;
+
+    strat_sel_guard u_strat_sel_guard (
+        .clk               (clk),
+        .rst_n             (rst_n),
+        .strat_sel_in      (strat_sel),
+        .clear             (safety_clear),
+        .strat_sel_safe    (strat_sel_safe),
+        .invalid_strat_sel (invalid_strat_sel)
+    );
+
     strategy_engine #(.NLEVELS(NLEVELS)) u_strategy (
         .clk            (clk),
         .rst_n          (rst_n),
-        .strat_sel      (strat_sel),
+        .strat_sel      (strat_sel_safe),
         // book_valid passed through UNCHANGED to the taker path -- same
         // reasoning as tick_to_trade_top.sv (strategy_imbalance/strategy_ofi's
         // internal 2-consecutive-cycle guard needs the raw level, not a pulse).
@@ -245,7 +285,7 @@ module multi_symbol_top #(
     // Declared here (used by both the collar-reference mux below and the
     // symbol-tag mux further down) since the collar fix needs it before
     // risk_check is instantiated.
-    wire maker_mode_c = (strat_sel >= 3'd2);
+    wire maker_mode_c = (strat_sel_safe >= 3'd2);
 
     // -----------------------------------------------------------------------
     // MAKER collar reference: mid_r2 above tracks "the mid of whichever
@@ -298,7 +338,7 @@ module multi_symbol_top #(
     // of a bid+ask pair once these drifted out of sync with the RTL changes.
     logic [31:0] maker_ref_price_c;
     always_comb begin
-        unique case (strat_sel)
+        unique case (strat_sel_safe)
             3'd2, 3'd3: maker_ref_price_c = action ? mid_dl[69] : mid_dl[68]; // mm / ofi_maker
             3'd4:       maker_ref_price_c = action ? mid_dl[13] : mid_dl[12]; // avellaneda
             3'd5:       maker_ref_price_c = action ? mid_dl[6]  : mid_dl[5];  // depth_maker
@@ -374,7 +414,7 @@ module multi_symbol_top #(
     // identical offsets, one per maker mode).
     logic [7:0] maker_sym_c;
     always_comb begin
-        unique case (strat_sel)
+        unique case (strat_sel_safe)
             3'd2, 3'd3: maker_sym_c = action ? sym_dl[69] : sym_dl[68]; // mm / ofi_maker
             3'd4:       maker_sym_c = action ? sym_dl[13] : sym_dl[12]; // avellaneda
             3'd5:       maker_sym_c = action ? sym_dl[6]  : sym_dl[5];  // depth_maker
@@ -419,7 +459,47 @@ module multi_symbol_top #(
         else if (book_valid && (bbid_p >= bask_p))  book_crossed <= 1'b1;
     end
 
-    wire effective_halt = halt || watchdog_tripped || book_crossed;
+    // -----------------------------------------------------------------------
+    // R16: circuit breaker on abnormal book price velocity, on the active
+    // symbol's mid (see volatility_breaker.sv's header).
+    // -----------------------------------------------------------------------
+    volatility_breaker #(
+        .WINDOW_CYCLES  (VOL_WINDOW_CYCLES),
+        .MAX_MOVE_TICKS (VOL_MAX_MOVE_TICKS)
+    ) u_vol_breaker (
+        .clk        (clk),
+        .rst_n      (rst_n),
+        .book_valid (book_valid),
+        .mid_price  ((bbid_p + bask_p) >> 1),
+        .clear      (safety_clear),
+        .tripped    (volatility_tripped)
+    );
+
+    wire effective_halt = halt || watchdog_tripped || book_crossed
+                         || invalid_strat_sel || volatility_tripped;
+
+    // -----------------------------------------------------------------------
+    // R13: reference-independent absolute price/size sanity bounds -- see
+    // absolute_order_guard.sv's header and tick_to_trade_top.sv's identical
+    // integration for the full rationale.
+    // -----------------------------------------------------------------------
+    logic order_sane;
+    // verilator lint_off UNUSEDSIGNAL
+    logic [1:0] insane_reason;
+    // verilator lint_on UNUSEDSIGNAL
+
+    absolute_order_guard #(
+        .MIN_PRICE_TICKS (MIN_ORDER_PRICE_TICKS),
+        .MAX_PRICE_TICKS (MAX_ORDER_PRICE_TICKS),
+        .MIN_SIZE_SHARES (MIN_ORDER_SIZE_SHARES),
+        .MAX_SIZE_SHARES (MAX_ORDER_SIZE_SHARES)
+    ) u_sanity (
+        .in_valid      (dec_valid),
+        .in_price      (order_price),
+        .in_size       (order_size),
+        .order_sane    (order_sane),
+        .insane_reason (insane_reason)
+    );
 
     risk_check #(
         .MAX_POSITION           (MAX_POSITION_FIRMWIDE),
@@ -427,7 +507,7 @@ module multi_symbol_top #(
         .MAX_POSITION_PER_SYMBOL(MAX_POSITION_PER_SYMBOL_C)
     ) u_risk (
         .clk(clk), .rst_n(rst_n), .halt(effective_halt),
-        .in_valid(dec_valid), .in_action(action),
+        .in_valid(dec_valid && order_sane), .in_action(action),
         .in_price(order_price), .in_size(order_size), .ref_price(ref_price_c),
         .in_sym(cur_sym_c),
         .out_valid(risk_valid_c), .out_action(risk_action_c),

@@ -238,6 +238,18 @@ puts "==== impl_1 : [get_property STATUS [get_runs impl_1]] ===="
 
 set ID [get_property DIRECTORY [get_runs impl_1]]
 open_run impl_1
+
+# Additional post-route timing push, no RTL/latency change: a low-risk lever
+# (place&route heuristics only) vs. the alternative of reducing DIV_W, which
+# would ripple through every per-mode pipeline-depth constant this session
+# already re-derived once tonight (MODE_LOCK_CYCLES, MM_LAT/OM_LAT/AS_LAT/
+# DM_LAT, and multi_symbol_top.sv's mid_dl/sym_dl offsets) -- exactly the
+# kind of hand-derived arithmetic that caused a real bug earlier tonight.
+# Precedent: this same directive was already used successfully for "small
+# residual timing closure" in this project's CDC Phase 2 work.
+puts "\n==== phys_opt_design -directive AggressiveExplore ===="
+phys_opt_design -directive AggressiveExplore
+
 report_utilization       -file          $ID/post_route_utilization.rpt
 report_timing_summary    -file          $ID/post_route_timing_summary.rpt
 report_cdc               -details -file $ID/post_route_cdc.rpt

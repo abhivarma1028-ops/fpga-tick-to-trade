@@ -5,7 +5,15 @@
 
 module tick_to_trade_top #(
     parameter int BYTES_PER_BEAT = 8,   // itch_parser's N; default 64-bit s_axis_tdata
-    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000  // R10: see heartbeat_watchdog.sv
+    parameter int WATCHDOG_TIMEOUT_CYCLES = 10_000_000,  // R10: see heartbeat_watchdog.sv
+    // R13: see absolute_order_guard.sv
+    parameter int unsigned MIN_ORDER_PRICE_TICKS = 32'd1,
+    parameter int unsigned MAX_ORDER_PRICE_TICKS = 32'd100_000_000,
+    parameter int unsigned MIN_ORDER_SIZE_SHARES = 32'd1,
+    parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd1_000_000,
+    // R16: see volatility_breaker.sv
+    parameter int VOL_WINDOW_CYCLES  = 1000,
+    parameter int VOL_MAX_MOVE_TICKS = 50_000
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -40,6 +48,20 @@ module tick_to_trade_top #(
     // halt. Sticky; cleared by `safety_clear` (same as watchdog_tripped, NOT
     // by rst_n alone -- an operator should look before resuming).
     output logic         book_crossed,
+
+    // R12 (docs/24_industry_gap_analysis.pdf): strat_sel_guard.sv sits in
+    // front of strategy_engine and holds strat_sel at its last known-good
+    // value if the host ever writes an out-of-range code (6 or 7) -- see
+    // that module's header for why silently falling back to market_maker
+    // mode (the old `default` behavior) is unsafe. Sticky; cleared by
+    // `safety_clear` (same convention as watchdog_tripped/book_crossed).
+    output logic         invalid_strat_sel,
+
+    // R16 (docs/24_industry_gap_analysis.pdf): volatility_breaker.sv watches
+    // the book's own mid for an abnormal price move within one fixed window
+    // and halts trading rather than let a strategy react to a flash event.
+    // Sticky; cleared by `safety_clear`.
+    output logic         volatility_tripped,
 
     // Per-level book PRICES (observability). Width is 4*32 = 128b, matching
     // the NLEVELS=4 localparam declared further down (a fixed local constant,
@@ -207,6 +229,20 @@ module tick_to_trade_top #(
     // risk_check's running net position, fed back as the maker's inventory.
     logic signed [31:0] net_position;
 
+    // -----------------------------------------------------------------------
+    // R12: fail-safe front-end for strat_sel -- see strat_sel_guard.sv's header.
+    // -----------------------------------------------------------------------
+    logic [2:0] strat_sel_safe;
+
+    strat_sel_guard u_strat_sel_guard (
+        .clk               (clk),
+        .rst_n             (rst_n),
+        .strat_sel_in      (strat_sel),
+        .clear             (safety_clear),
+        .strat_sel_safe    (strat_sel_safe),
+        .invalid_strat_sel (invalid_strat_sel)
+    );
+
     // strategy_engine replaces the bare strategy_select: it keeps both takers
     // and adds the two market makers, serialising a two-sided quote into two
     // single orders so risk_check and the 72-bit egress are unchanged.
@@ -219,7 +255,7 @@ module tick_to_trade_top #(
     strategy_engine #(.NLEVELS(NLEVELS)) u_strategy (
         .clk            (clk),
         .rst_n          (rst_n),
-        .strat_sel      (strat_sel),
+        .strat_sel      (strat_sel_safe),
         // book_valid passed through UNCHANGED (do not AND with book_update
         // here): strategy_imbalance.sv has its own internal "2-consecutive-
         // cycle guard" (prev_valid) that requires book_valid held for >=2
@@ -290,15 +326,58 @@ module tick_to_trade_top #(
         else if (book_valid && (bbid_p >= bask_p))       book_crossed <= 1'b1;
     end
 
-    // Any of the three -- host halt, dead host, or an impossible book --
-    // blocks every order the same way. See risk_check.sv's own R_HALT reason.
-    wire effective_halt = halt || watchdog_tripped || book_crossed;
+    // -----------------------------------------------------------------------
+    // R16: circuit breaker on abnormal book price velocity -- see
+    // volatility_breaker.sv's header.
+    // -----------------------------------------------------------------------
+    volatility_breaker #(
+        .WINDOW_CYCLES  (VOL_WINDOW_CYCLES),
+        .MAX_MOVE_TICKS (VOL_MAX_MOVE_TICKS)
+    ) u_vol_breaker (
+        .clk        (clk),
+        .rst_n      (rst_n),
+        .book_valid (book_valid),
+        .mid_price  ((bbid_p + bask_p) >> 1),
+        .clear      (safety_clear),
+        .tripped    (volatility_tripped)
+    );
+
+    // Any of the five -- host halt, dead host, an impossible book, an
+    // undefined strat_sel, or an abnormal price move -- blocks every order
+    // the same way. See risk_check.sv's own R_HALT reason.
+    wire effective_halt = halt || watchdog_tripped || book_crossed
+                         || invalid_strat_sel || volatility_tripped;
+
+    // -----------------------------------------------------------------------
+    // R13: reference-independent absolute price/size sanity bounds -- see
+    // absolute_order_guard.sv's header. Runs in series with risk_check's own
+    // relative collar; an insane order is dropped before risk_check ever
+    // sees it (no reject_reason encoding for this yet -- see that module's
+    // header for why that's deliberately deferred).
+    // -----------------------------------------------------------------------
+    logic order_sane;
+    // verilator lint_off UNUSEDSIGNAL
+    logic [1:0] insane_reason;
+    // verilator lint_on UNUSEDSIGNAL
+
+    absolute_order_guard #(
+        .MIN_PRICE_TICKS (MIN_ORDER_PRICE_TICKS),
+        .MAX_PRICE_TICKS (MAX_ORDER_PRICE_TICKS),
+        .MIN_SIZE_SHARES (MIN_ORDER_SIZE_SHARES),
+        .MAX_SIZE_SHARES (MAX_ORDER_SIZE_SHARES)
+    ) u_sanity (
+        .in_valid      (dec_valid),
+        .in_price      (order_price),
+        .in_size       (order_size),
+        .order_sane    (order_sane),
+        .insane_reason (insane_reason)
+    );
 
     risk_check u_risk (
         .clk          (clk),
         .rst_n        (rst_n),
         .halt         (effective_halt),
-        .in_valid     (dec_valid),
+        .in_valid     (dec_valid && order_sane),
         .in_action    (action),
         .in_price     (order_price),
         .in_size      (order_size),
