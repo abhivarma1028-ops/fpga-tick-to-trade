@@ -18,6 +18,21 @@ from replay_gen         import load_slice
 
 REAL_SLICE_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'aapl_real_slice.bin')
 
+# Multi-regime coverage (project memory project_hft_trend_test_data_plan.md):
+# several DIFFERENT real NASDAQ trading days, fetched via
+# data/fetch_multi_regime_samples.sh, alongside the original single day above.
+# These are not asserted to be "the bullish day" / "the volatile day" -- this
+# testbench has no way to verify an external label like that. What they DO
+# give is genuine diversity: real order-flow characteristics from several
+# different real trading days spanning over a year, each replayed and
+# reported on its own terms (see _describe_slice below) rather than one
+# arbitrary day repeated.
+_DATA_DIR = os.path.join(os.path.dirname(__file__), '..', 'data')
+REGIME_SLICE_PATHS = [REAL_SLICE_PATH] + [
+    os.path.join(_DATA_DIR, f'aapl_real_slice_{date}.bin')
+    for date in ('01302019', '03272019', '07302019', '01302020')
+]
+
 # Must match rtl/itch_parser.sv's BYTES_PER_BEAT default (the DUT is compiled
 # with one fixed parameter value; this mirrors it on the Python side).
 BYTES_PER_BEAT = 8
@@ -524,33 +539,36 @@ def _iter_framed_messages(data: bytes):
         offset += length
 
 
-@cocotb.test()
-async def test_real_market_data_replay(dut):
-    """Replay a real NASDAQ AAPL slice (carved by data/carve_itch_slice.py from
-    an actual trading day, via replay_gen.load_slice) through the RTL parser and
-    diff every decoded message against the golden model byte-for-byte. This
-    complements the hand-crafted synthetic tests above with real, unpredictable
-    order-ref reuse, price patterns, and message-type mix that a synthetic
-    generator wouldn't think to cover.
+def _describe_slice(golden) -> str:
+    """Objective, computed-from-the-data characterization of a slice -- NOT
+    an asserted regime label (this testbench has no way to verify e.g. "this
+    was a bullish day" against external market history). Price range and
+    add-message count are a simple, honest proxy for how much this slice's
+    own price action and order-flow volume differ from another slice's."""
+    adds_only = [m for m in golden if m.msg_type == MsgType.ADD]
+    prices = [m.price for m in adds_only if m.price]
+    adds   = len(adds_only)
+    if not prices:
+        return f"{len(golden)} msgs, no priced messages"
+    lo, hi = min(prices), max(prices)
+    return (f"{len(golden)} msgs ({adds} adds), price range "
+            f"${lo/10000:.2f}-${hi/10000:.2f} (spread ${(hi-lo)/10000:.2f})")
 
-    The data file is gitignored (ITCH data is never committed — see .gitignore)
-    so this test SKIPS with a warning, rather than failing, on a fresh clone.
-    Run data/fetch_real_itch_sample.sh once to generate it locally.
-    """
-    if not os.path.exists(REAL_SLICE_PATH):
-        dut._log.warning(
-            f"SKIP  test_real_market_data_replay: {REAL_SLICE_PATH} not found -- "
-            f"run data/fetch_real_itch_sample.sh to generate it locally")
-        return
 
-    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+async def _replay_slice(dut, path: str) -> tuple[int, int]:
+    """Replay one real ITCH slice through the RTL parser, diff every decoded
+    message against the golden model byte-for-byte. Returns (n_messages,
+    n_mismatches); n_messages is 0 if the file doesn't exist (caller skips)."""
+    if not os.path.exists(path):
+        return (0, 0)
+
     await reset(dut)
 
-    data    = load_slice(REAL_SLICE_PATH)
+    data    = load_slice(path)
     golden  = parse_stream(data)
     frames  = list(_iter_framed_messages(data))
     assert len(frames) == len(golden), (
-        f"framing/support mismatch: {len(frames)} raw messages vs "
+        f"{path}: framing/support mismatch: {len(frames)} raw messages vs "
         f"{len(golden)} golden -- carve_itch_slice.py only keeps A/D/E/X, all "
         f"of which the golden model supports, so these should always match")
 
@@ -574,7 +592,7 @@ async def test_real_market_data_replay(dut):
     await mon
 
     assert len(captured) == len(golden), (
-        f"expected {len(golden)} decoded outputs from real data, got "
+        f"{path}: expected {len(golden)} decoded outputs from real data, got "
         f"{len(captured)} -- RTL likely stalled or dropped a message")
 
     mismatches = []
@@ -585,12 +603,59 @@ async def test_real_market_data_replay(dut):
             mismatches.append((i, out, g))
 
     for i, out, g in mismatches[:10]:
-        dut._log.error(f"mismatch @ msg {i}: RTL={out} golden={g}")
+        dut._log.error(f"{path} mismatch @ msg {i}: RTL={out} golden={g}")
 
-    assert not mismatches, (
-        f"{len(mismatches)}/{len(golden)} real AAPL messages mismatched the "
-        f"golden model (first 10 logged above)")
+    dut._log.info(f"{os.path.basename(path)}: {_describe_slice(golden)}")
+    return (len(golden), len(mismatches))
+
+
+@cocotb.test()
+async def test_real_market_data_replay(dut):
+    """Replay real NASDAQ AAPL slices (carved by data/carve_itch_slice.py from
+    several DIFFERENT actual trading days, via replay_gen.load_slice) through
+    the RTL parser and diff every decoded message against the golden model
+    byte-for-byte. This complements the hand-crafted synthetic tests above
+    with real, unpredictable order-ref reuse, price patterns, and
+    message-type mix that a synthetic generator wouldn't think to cover --
+    and across several days rather than one, so a parser bug that only shows
+    up under a particular real order-flow shape isn't hidden by always
+    replaying the same recorded day (see project memory
+    project_hft_trend_test_data_plan.md).
+
+    Data files are gitignored (ITCH data is never committed — see
+    .gitignore) so any missing slice SKIPS with a warning, rather than
+    failing, on a fresh clone. Run data/fetch_real_itch_sample.sh (the
+    original single day) and/or data/fetch_multi_regime_samples.sh (four
+    more real days) to generate them locally.
+    """
+    cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
+
+    total_msgs = 0
+    total_mismatches = 0
+    ran_any = False
+
+    for path in REGIME_SLICE_PATHS:
+        n_msgs, n_mismatches = await _replay_slice(dut, path)
+        if n_msgs == 0:
+            dut._log.warning(f"SKIP  {os.path.basename(path)}: not found -- "
+                             f"run data/fetch_real_itch_sample.sh or "
+                             f"data/fetch_multi_regime_samples.sh to generate it")
+            continue
+        ran_any = True
+        total_msgs += n_msgs
+        total_mismatches += n_mismatches
+
+    if not ran_any:
+        dut._log.warning("SKIP  test_real_market_data_replay: no real ITCH "
+                         "slices found at all")
+        return
+
+    assert total_mismatches == 0, (
+        f"{total_mismatches}/{total_msgs} real AAPL messages mismatched the "
+        f"golden model across all replayed slices combined (see per-slice "
+        f"errors logged above)")
 
     dut._log.info(
-        f"PASS  Real market data replay: {len(golden)}/{len(golden)} real "
-        f"AAPL messages from an actual NASDAQ trading day matched byte-for-byte")
+        f"PASS  Real market data replay: {total_msgs}/{total_msgs} real "
+        f"AAPL messages across {sum(1 for p in REGIME_SLICE_PATHS if os.path.exists(p))} "
+        f"different real NASDAQ trading days matched byte-for-byte")
