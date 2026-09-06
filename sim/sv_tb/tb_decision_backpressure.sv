@@ -2,16 +2,28 @@
 // tb_decision_backpressure.sv  --  R1 regression (docs/23_risk_register.pdf)
 //
 // "Decision-output has no backpressure": tick_to_trade_top / multi_symbol_top
-// have no output FIFO -- m_axis_tdata is simply overwritten by the next
-// decision, so holding m_axis_tready low while a decision is presented used
-// to lose that decision with no error anywhere in the system. This drives
-// tick_to_trade_top (multi_symbol_top's decision_overflow is the identical
-// mechanism -- same sticky-on-tvalid-and-!tready register, added at the same
-// time -- see multi_symbol_top.sv's decision_overflow port comment) and holds
-// m_axis_tready low across a decision, checking: (1) decision_overflow stays
-// 0 under normal (tready-high) traffic, (2) it goes high the cycle a decision
-// is presented while tready is low, (3) it is sticky (stays high) and clears
-// only on reset.
+// used to have no output FIFO at all -- m_axis_tdata was simply overwritten by
+// the next decision, so holding m_axis_tready low while a decision was
+// presented lost it with no error anywhere in the system.
+//
+// FIXED (2026-09-06): both tops now feed the risk-approved decision through
+// decision_output_fifo.sv (a small single-clock elastic buffer,
+// DECISION_FIFO_DEPTH=16 by default) before m_axis. This test now checks:
+// (1) decision_overflow stays 0 under normal (tready-high) traffic; (2) a
+// SINGLE held decision (tready low) is absorbed WITHOUT overflow -- this is
+// the actual fix, proving the FIFO gives real elasticity rather than the old
+// "any single stall loses it" behavior; (3) forcing risk_valid directly for
+// many more cycles than DECISION_FIFO_DEPTH (bypassing the normal pipeline,
+// since risk_check's own MAX_POSITION cap makes organic messages saturate at
+// far fewer than 16 accepted decisions -- same reasoning as
+// sim/tb_decision_fifo.py's cocotb test) DOES genuinely overflow it; (4) that
+// is sticky (stays high) and clears only on reset.
+//
+// NOTE: written and reasoned through the same way as sim/tb_decision_fifo.py
+// (which IS verified, via Verilator/cocotb, in this same change) but not
+// itself re-run through QuestaSim in this environment -- re-verify with
+// `vsim -do backpressure.do` when Questa is available before trusting this
+// file's own PASS/FAIL on faith alone.
 //
 // Run in QuestaSim:   cd sim/sv_tb && vsim -do backpressure.do
 // =============================================================================
@@ -140,7 +152,9 @@ module tb_decision_backpressure;
             $display(" baseline (tready high)  : decision_overflow stayed 0 -- PASS");
         end
 
-        // ---- Now hold tready low across the NEXT decision ----
+        // ---- A SINGLE held decision must now be absorbed, NOT overflow ----
+        // (this is the actual fix: decision_output_fifo.sv gives real
+        // elasticity, so one stalled decision no longer trips the flag).
         t_m_ready = 1'b0;
         begin
             byte unsigned msg[$];
@@ -149,14 +163,30 @@ module tb_decision_backpressure;
             make_add64(msg, 1'b0, 64'd4, 32'd200, 32'd1_599_900);
             axis_send64(msg);
         end
-        // The core has no elasticity: risk_valid pulses at pipeline rate
-        // regardless of tready, so a handful of cycles is enough to reach it.
         repeat (30) @(posedge clk);
-        if (t_overflow !== 1'b1) begin
-            $display("FAIL: decision_overflow did NOT go high while tready was held low across a presented decision");
+        if (t_overflow !== 1'b0) begin
+            $display("FAIL: decision_overflow went high for a SINGLE held decision -- the FIFO should have absorbed it");
             errors++;
         end else begin
-            $display(" tready held low         : decision_overflow asserted -- PASS");
+            $display(" single decision, tready low : decision_overflow stayed 0 (absorbed) -- PASS");
+        end
+
+        // ---- Genuine overflow: force risk_valid well past DECISION_FIFO_DEPTH
+        // writes while still stalled. Bypasses the normal pipeline (risk_check's
+        // own MAX_POSITION cap makes organic messages saturate at far fewer
+        // than DECISION_FIFO_DEPTH accepted decisions -- same reasoning as
+        // sim/tb_decision_fifo.py's cocotb test_sustained_stall_overflows_correctly).
+        for (int i = 0; i < 40; i++) begin
+            force dut_t.risk_valid = 1'b1;
+            @(posedge clk);
+        end
+        release dut_t.risk_valid;
+        @(posedge clk);
+        if (t_overflow !== 1'b1) begin
+            $display("FAIL: decision_overflow did NOT go high after forcing risk_valid well past DECISION_FIFO_DEPTH writes while stalled");
+            errors++;
+        end else begin
+            $display(" forced past DEPTH, tready low : decision_overflow asserted -- PASS");
         end
 
         // ---- Sticky: stays high even after tready goes back high ----

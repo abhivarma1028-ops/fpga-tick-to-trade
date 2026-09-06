@@ -13,7 +13,10 @@ module tick_to_trade_top #(
     parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd1_000_000,
     // R16: see volatility_breaker.sv
     parameter int VOL_WINDOW_CYCLES  = 1000,
-    parameter int VOL_MAX_MOVE_TICKS = 50_000
+    parameter int VOL_MAX_MOVE_TICKS = 50_000,
+    // R1: see the decision-output FIFO below. Must be a power of two
+    // (async_fifo.sv's own requirement).
+    parameter int DECISION_FIFO_DEPTH = 16
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -457,22 +460,40 @@ module tick_to_trade_top #(
     );
 
     // -----------------------------------------------------------------------
-    // Decision output — pack the RISK-APPROVED order into an AXI-Stream beat.
-    // Driven from the registered risk outputs so OBUF paths start at a FF.
+    // Decision output — pack the RISK-APPROVED order into an AXI-Stream beat,
+    // fed into a same-clock elastic FIFO so a stalled consumer (m_axis_tready
+    // low) no longer silently overwrites/loses the presented decision (R1,
+    // docs/23_risk_register.pdf: "Decision-output has no backpressure" --
+    // every prior version of this port had no elasticity at all). See
+    // decision_output_fifo.sv's header for why that is a dedicated
+    // single-clock module rather than a reused rtl/cdc/axis_async_fifo.sv.
+    //
+    // This absorbs a BOUNDED consumer stall (up to DECISION_FIFO_DEPTH
+    // decisions' worth); there is still no way to stall the fixed-latency
+    // strategy pipeline upstream once bytes are accepted, so a stall longer
+    // than that can still lose a decision -- decision_overflow now only
+    // fires on that TRUE overflow (the FIFO itself full when a new decision
+    // is presented), not on every single tready-low cycle like before.
     // -----------------------------------------------------------------------
+    logic decision_fifo_s_ready;
+
     always_ff @(posedge clk or negedge rst_n) begin
-        if (!rst_n) begin
-            m_axis_tvalid     <= 1'b0;
-            m_axis_tlast      <= 1'b0;
-            m_axis_tdata      <= '0;
-            decision_overflow <= 1'b0;
-        end else begin
-            m_axis_tvalid <= risk_valid;
-            m_axis_tlast  <= risk_valid;
-            m_axis_tdata  <= {{7{1'b0}}, risk_action, risk_price, risk_size};
-            // R1: see decision_overflow port comment. Sticky; cleared only by rst_n.
-            if (m_axis_tvalid && !m_axis_tready) decision_overflow <= 1'b1;
-        end
+        if (!rst_n) decision_overflow <= 1'b0;
+        // R1: sticky; cleared only by rst_n (see decision_overflow port comment).
+        else if (risk_valid && !decision_fifo_s_ready) decision_overflow <= 1'b1;
     end
+
+    decision_output_fifo #(.TDATA_W(72), .DEPTH(DECISION_FIFO_DEPTH)) u_decision_fifo (
+        .clk           (clk),
+        .rst_n         (rst_n),
+        .s_axis_tvalid (risk_valid),
+        .s_axis_tready (decision_fifo_s_ready),
+        .s_axis_tdata  ({{7{1'b0}}, risk_action, risk_price, risk_size}),
+        .s_axis_tlast  (risk_valid),
+        .m_axis_tvalid (m_axis_tvalid),
+        .m_axis_tready (m_axis_tready),
+        .m_axis_tdata  (m_axis_tdata),
+        .m_axis_tlast  (m_axis_tlast)
+    );
 
 endmodule

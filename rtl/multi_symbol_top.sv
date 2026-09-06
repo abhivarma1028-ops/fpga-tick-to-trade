@@ -67,7 +67,10 @@ module multi_symbol_top #(
     parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd1_000_000,
     // R16: see volatility_breaker.sv
     parameter int VOL_WINDOW_CYCLES  = 1000,
-    parameter int VOL_MAX_MOVE_TICKS = 50_000
+    parameter int VOL_MAX_MOVE_TICKS = 50_000,
+    // R1: see the decision-output FIFO below. Must be a power of two
+    // (async_fifo.sv's own requirement).
+    parameter int DECISION_FIFO_DEPTH = 16
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -531,7 +534,6 @@ module multi_symbol_top #(
             risk_size      <= '0;
             risk_reject    <= 1'b0;
             risk_reason    <= 3'd0;
-            decision_overflow <= 1'b0;
             decision_sym_r <= '0;
         end else begin
             risk_valid     <= risk_valid_c;
@@ -543,9 +545,6 @@ module multi_symbol_top #(
             // cur_sym_c is sampled the same cycle as risk_valid_c/dec_valid
             // above, so this stays in lock-step with risk_valid below.
             decision_sym_r <= cur_sym_c;
-            // R1 (docs/23_risk_register.pdf): see the decision_overflow port
-            // comment. Sticky; cleared only by rst_n.
-            if (m_axis_tvalid && !m_axis_tready) decision_overflow <= 1'b1;
         end
     end
 
@@ -571,10 +570,39 @@ module multi_symbol_top #(
         .s_axil_rvalid(s_axil_rvalid), .s_axil_rready(s_axil_rready)
     );
 
-    // -------- Decision out (risk-approved, symbol-tagged; registered) -------
-    assign m_axis_tvalid = risk_valid;
-    assign decision_sym  = decision_sym_r;
-    assign m_axis_tdata  = {{7{1'b0}}, risk_action, risk_price, risk_size};
-    assign m_axis_tlast  = risk_valid;
+    // -------- Decision out (risk-approved, symbol-tagged), through a
+    // same-clock-domain FIFO for real elasticity (R1, docs/23_risk_register.pdf:
+    // "Decision-output has no backpressure" -- see tick_to_trade_top.sv's
+    // identical fix for the full rationale). decision_sym travels THROUGH the
+    // FIFO packed alongside the decision itself (not a separate combinational
+    // tap off decision_sym_r) -- otherwise a decision sitting in the FIFO
+    // waiting for a stalled consumer would get mistagged the moment a LATER
+    // symbol's decision_sym_r comes along, exactly the kind of silent
+    // mistagging risk this project's symbol-tagging work has repeatedly had
+    // to guard against (see this file's header). -------------------------
+    localparam int DECISION_FIFO_W = 8 + 72;   // {decision_sym, tdata}
+    logic decision_fifo_s_ready;
+    logic [DECISION_FIFO_W-1:0] decision_fifo_m_tdata;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) decision_overflow <= 1'b0;
+        // R1: sticky; cleared only by rst_n (see decision_overflow port comment).
+        else if (risk_valid && !decision_fifo_s_ready) decision_overflow <= 1'b1;
+    end
+
+    decision_output_fifo #(.TDATA_W(DECISION_FIFO_W), .DEPTH(DECISION_FIFO_DEPTH)) u_decision_fifo (
+        .clk           (clk),
+        .rst_n         (rst_n),
+        .s_axis_tvalid (risk_valid),
+        .s_axis_tready (decision_fifo_s_ready),
+        .s_axis_tdata  ({decision_sym_r, {7{1'b0}}, risk_action, risk_price, risk_size}),
+        .s_axis_tlast  (risk_valid),
+        .m_axis_tvalid (m_axis_tvalid),
+        .m_axis_tready (m_axis_tready),
+        .m_axis_tdata  (decision_fifo_m_tdata),
+        .m_axis_tlast  (m_axis_tlast)
+    );
+    assign m_axis_tdata = decision_fifo_m_tdata[71:0];
+    assign decision_sym = decision_fifo_m_tdata[DECISION_FIFO_W-1:72];
 
 endmodule

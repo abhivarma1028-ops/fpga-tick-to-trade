@@ -297,12 +297,25 @@ write_bitstream -force $ID/${BD}_wrapper.bit
 puts "bitstream: $ID/${BD}_wrapper.bit"
 
 # ---------------------------------------------------------------- summary
+# NOT `get_property STATS.WNS [get_runs impl_1]` -- that run-level property is
+# a snapshot from when route_design finished and does not update from a
+# standalone phys_opt_design call afterward (it is not one of the run's own
+# pipeline steps), so it would silently report PRE-AggressiveExplore numbers
+# here. Pulled a real, live post-optimization discrepancy this way once
+# already (2026-09-06: run property said WNS=-0.594ns, the actual
+# post_route_timing_summary.rpt generated moments earlier -- after
+# AggressiveExplore -- said -0.484ns). get_timing_paths on the currently
+# open (post-optimization) design gives the true, current numbers instead.
+set setup_path [get_timing_paths -max_paths 1 -nworst 1 -setup]
+set hold_path  [get_timing_paths -max_paths 1 -nworst 1 -hold]
+set wns [get_property SLACK $setup_path]
+set whs [get_property SLACK $hold_path]
+
 puts "\n================ SUMMARY ================"
-puts "WNS  [get_property STATS.WNS [get_runs impl_1]]   (setup)"
-puts "WHS  [get_property STATS.WHS [get_runs impl_1]]   (hold)"
-puts "TNS  [get_property STATS.TNS [get_runs impl_1]]"
-puts "THS  [get_property STATS.THS [get_runs impl_1]]"
+puts "WNS  $wns   (setup)"
+puts "WHS  $whs   (hold)"
 puts "post-waiver Critical CDC rows: $CRIT"
 puts "bitstream: $ID/${BD}_wrapper.bit"
 puts "reports: $ID"
+puts "(TNS/THS/failing-endpoint counts: see post_route_timing_summary.rpt in reports above)"
 puts "========================================"

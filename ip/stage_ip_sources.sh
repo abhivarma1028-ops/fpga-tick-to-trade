@@ -66,7 +66,8 @@ stage rtl_brain       rtl/tick_to_trade_top.sv rtl/strategy_engine.sv \
                       rtl/itch_parser.sv rtl/order_book_m2.sv \
                       rtl/risk_check.sv rtl/heartbeat_watchdog.sv \
                       rtl/strat_sel_guard.sv rtl/absolute_order_guard.sv \
-                      rtl/volatility_breaker.sv rtl/latency_counter.sv \
+                      rtl/volatility_breaker.sv rtl/decision_output_fifo.sv \
+                      rtl/latency_counter.sv \
                    -- $X/rtl_brain_ooc.xdc
 
 echo

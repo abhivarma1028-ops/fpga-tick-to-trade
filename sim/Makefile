@@ -132,6 +132,7 @@ VERILOG_SOURCES += $(RTL_DIR)/heartbeat_watchdog.sv
 VERILOG_SOURCES += $(RTL_DIR)/strat_sel_guard.sv
 VERILOG_SOURCES += $(RTL_DIR)/absolute_order_guard.sv
 VERILOG_SOURCES += $(RTL_DIR)/volatility_breaker.sv
+VERILOG_SOURCES += $(RTL_DIR)/decision_output_fifo.sv
 VERILOG_SOURCES += $(RTL_DIR)/latency_counter.sv
 VERILOG_SOURCES += $(RTL_DIR)/tick_to_trade_top.sv
 VERILOG_SOURCES += $(RTL_DIR)/multi_symbol_top.sv
