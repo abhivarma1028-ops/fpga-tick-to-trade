@@ -66,6 +66,7 @@ MODE_IMB, MODE_OFI, MODE_MM, MODE_OFIMM, MODE_AS, MODE_DM = 0, 1, 2, 3, 4, 5
 # have to clear "however long it took to drive the messages" on top of the
 # maker's own pipeline depth.
 DM_SETTLE = 60
+AS_SETTLE = 80
 MM_SETTLE = 250
 
 
@@ -213,6 +214,47 @@ async def test_depth_maker_bid_ask_tagged(dut):
         assert bid['price'] < ask['price'], \
             f"sym {sym_id}: maker crossed itself -- {results}"
         dut._log.info(f"sym {sym_id}: depth_maker bid {bid['price']}x{bid['size']} / "
+                      f"ask {ask['price']}x{ask['size']}, both correctly tagged")
+
+    task.cancel()
+
+
+@cocotb.test()
+async def test_avellaneda_bid_ask_tagged(dut):
+    """strat_sel=4 (avellaneda): the one maker mode with NO other test
+    exercising its mid_dl/sym_dl tap offsets (12/13) end to end in
+    multi_symbol_top -- market_maker and ofi_maker share one tested case
+    branch (identical latency, same offsets), depth_maker has its own test,
+    but avellaneda's offsets were previously only checked by hand (updated
+    9/10 -> 12/13 the same night strategy_avellaneda.sv's own pipeline grew
+    by 2 stages) with no regression that would fail if a future pipeline
+    change went unmatched here -- exactly the R3 gap
+    (docs/23_risk_register.pdf: "sym_dl / mid_dl fixed-cycle taps can
+    silently desync") this test closes for this specific mode."""
+    cocotb.start_soon(Clock(dut.clk, CLK, unit='ns').start())
+    await reset(dut)
+
+    dut.strat_sel.value = MODE_AS
+    await RisingEdge(dut.clk)
+
+    results, task = start_collector(dut)
+
+    for sym_id, base_px in ((1, 1_500_000), (2, 2_500_000)):
+        gen = SynthITCH(stock_locate=sym_id)
+        del results[:]
+        await add_pair(dut, gen, bid_ref=2, ask_ref=1,
+                       bid_px=base_px, ask_px=base_px + 400)
+        await ClockCycles(dut.clk, AS_SETTLE)
+
+        assert len(results) == 2, f"sym {sym_id}: expected bid+ask pair, got {results}"
+        bid, ask = results
+        assert bid['sym'] == sym_id and ask['sym'] == sym_id, \
+            f"sym {sym_id}: symbol tag wrong -- bid {bid}, ask {ask}"
+        assert bid['action'] == 0 and ask['action'] == 1, \
+            f"sym {sym_id}: bid/ask out of order -- {results}"
+        assert bid['price'] < ask['price'], \
+            f"sym {sym_id}: maker crossed itself -- {results}"
+        dut._log.info(f"sym {sym_id}: avellaneda bid {bid['price']}x{bid['size']} / "
                       f"ask {ask['price']}x{ask['size']}, both correctly tagged")
 
     task.cancel()
