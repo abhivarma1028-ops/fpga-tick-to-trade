@@ -14,14 +14,15 @@
 // zero-share "order" passes its ok_size check.
 //
 // This module is a standalone, stateless, reference-free pre-filter: it
-// never touches risk_check.sv or any other existing file, and is NOT
-// instantiated anywhere yet -- see "Integration (not done yet)" below.
+// never touches risk_check.sv or any other existing file. It IS instantiated
+// in tick_to_trade_top.sv and multi_symbol_top.sv (u_sanity / R13), in
+// series with risk_check -- see "Integration" below.
 //
 // Bounds are deliberately generous absolute limits (a hard ceiling/floor
 // independent of any specific instrument's real price), not a substitute for
 // risk_check's own relative collar -- the two are meant to run in series.
 //
-// Integration (not done yet, deliberately deferred -- see project notes):
+// Integration (done: tick_to_trade_top.sv and multi_symbol_top.sv):
 //   Insert in series with risk_check.sv, gating its `in_valid` (or ANDing
 //   `order_sane` into risk_check's own out_valid expression alongside
 //   ok_size/ok_price/ok_position):

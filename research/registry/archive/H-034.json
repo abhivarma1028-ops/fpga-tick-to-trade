@@ -1,0 +1,28 @@
+{
+ "id": "H-034",
+ "title": "12/30/2019 data is a full trading day",
+ "thesis": "The 12/30/2019 NASDAQ ITCH day used as an out-of-sample 'unseen' day covers the full 09:30-16:00 session.",
+ "category": "method",
+ "conditions": "Exact-queue event caches of all 63 symbols vs the other 13 cached days",
+ "retire_if": "the data ends before the close",
+ "status": "retired",
+ "next": "Re-download 12/30/2019 in full, or keep it excluded.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed: 12/30/2019 is the worst day of every out-of-sample test (-$14k to -$20k for every variant).",
+   "evidence": "SPY, QQQ and AAPL mids are identical at 10:00, 12:00, 15:00 and the close.",
+   "source": "research (session 2026-10-09)"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Falsified: the data is TRUNCATED at ~09:54 for all 63 symbols; the other 13 days run to 15:59. Likely the 500 MB download cap once used for this file. Exclude 12/30/2019 from every out-of-sample total until it is re-downloaded in full.",
+   "evidence": "Last event per symbol 09:43-09:54 (median 09:53). Without it: VPIN pre-registration 5 +$48.1k vs base +$36.8k on 7 full days (6/7 vs 4/7 days positive); base fade on the 5 full unseen days +$27.8k (was +$7.7k with the truncated day).",
+   "source": "~/hft_research/qcache/*/12302019.npz; memory project_hft_feature_research (500 MB cap)"
+  }
+ ]
+}

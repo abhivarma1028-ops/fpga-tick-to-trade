@@ -1,0 +1,1145 @@
+{
+  "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+  "slices": {
+    "aapl_book_full_01302019.bin": {
+      "characterization": {
+        "n_ticks": 1596505,
+        "realized_vol_bps": 0.11914120471469265,
+        "net_drift_pct": 1.203380488701084,
+        "range_pct": 3.6132035029701757,
+        "trendiness": 0.33305084745762714,
+        "first_mid_usd": 163.29,
+        "last_mid_usd": 165.255,
+        "label": "bullish / trending",
+        "top_strategy": "ofi",
+        "top_pnl": -296.40000000263075
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 870,
+          "fees": -113.09999999999883,
+          "net_pnl": -1246.0999999999974,
+          "pnl_per_fill": -1.4322988505747096,
+          "max_dd": 1462.6900000000005,
+          "sharpe": -0.002533241692778456,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 113.09999999999883,
+          "gross_pnl": -1359.1999999999962,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -2.192758620689652,
+          "status": "ok",
+          "ticks": 1596505
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 745,
+          "fees": 482.7000000000012,
+          "net_pnl": -10614.700000003504,
+          "pnl_per_fill": -14.247919463091952,
+          "max_dd": 10614.700000003504,
+          "sharpe": -0.051074670938984046,
+          "final_inv": 32600,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,132 <= -10,000",
+          "fees_paid": 482.7000000000012,
+          "rebates": 0.0,
+          "gross_pnl": -10132.000000003503,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -6.421476510067114,
+          "status": "ok",
+          "ticks": 1596505
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 1428,
+          "fees": -185.6399999999963,
+          "net_pnl": -996.8399999999881,
+          "pnl_per_fill": -0.698067226890748,
+          "max_dd": 1036.4899999999839,
+          "sharpe": -0.005133508634029743,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 185.6399999999963,
+          "gross_pnl": -1182.4799999999843,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.1148319327731093,
+          "status": "ok",
+          "ticks": 1596505
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 1386,
+          "fees": 462.9000000000107,
+          "net_pnl": -296.40000000263075,
+          "pnl_per_fill": -0.21385281385471194,
+          "max_dd": 13694.799999999817,
+          "sharpe": -0.00010344139916771,
+          "final_inv": 40500,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 12,222 from peak 12,389",
+          "fees_paid": 462.9000000000107,
+          "rebates": 0.0,
+          "gross_pnl": 166.49999999737997,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -2.801948051948052,
+          "status": "ok",
+          "ticks": 1596505
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_01302020.bin": {
+      "characterization": {
+        "n_ticks": 1956675,
+        "realized_vol_bps": 0.09433657842855105,
+        "net_drift_pct": 1.0199148511454548,
+        "range_pct": 1.6530730003274958,
+        "trendiness": 0.6169811320754717,
+        "first_mid_usd": 320.615,
+        "last_mid_usd": 323.885,
+        "label": "bullish / trending",
+        "top_strategy": "market_maker",
+        "top_pnl": -121.27999999992653
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 2223,
+          "fees": -288.9899999999927,
+          "net_pnl": -2301.4500000001153,
+          "pnl_per_fill": -1.035290148448095,
+          "max_dd": 2531.4000000001133,
+          "sharpe": -0.00279383895575981,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 288.9899999999927,
+          "gross_pnl": -2590.440000000108,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.4491408007197526,
+          "status": "ok",
+          "ticks": 1956675
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 986,
+          "fees": 507.75000000000614,
+          "net_pnl": -10900.249999997164,
+          "pnl_per_fill": -11.055020283972784,
+          "max_dd": 10902.249999997159,
+          "sharpe": -0.009426309617334993,
+          "final_inv": 14050,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,392 <= -10,000",
+          "fees_paid": 507.75000000000614,
+          "rebates": 0.0,
+          "gross_pnl": -10392.499999997159,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -5.808316430020284,
+          "status": "ok",
+          "ticks": 1956675
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 5855,
+          "fees": -761.1499999999762,
+          "net_pnl": -121.27999999992653,
+          "pnl_per_fill": -0.020713919726716743,
+          "max_dd": 1142.3699999999867,
+          "sharpe": -0.00024308534673010733,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 761.1499999999762,
+          "gross_pnl": -882.4299999999027,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -0.270355251921434,
+          "status": "ok",
+          "ticks": 1956675
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 757,
+          "fees": 479.7000000000009,
+          "net_pnl": -6287.699999998216,
+          "pnl_per_fill": -8.306076618227499,
+          "max_dd": 14333.099999998845,
+          "sharpe": -0.0014607080335112574,
+          "final_inv": 8100,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 11,527 from peak 5,719",
+          "fees_paid": 479.7000000000009,
+          "rebates": 0.0,
+          "gross_pnl": -5807.999999998216,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -5.7892998678996035,
+          "status": "ok",
+          "ticks": 1956675
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_03272019.bin": {
+      "characterization": {
+        "n_ticks": 1960772,
+        "realized_vol_bps": 0.08224769975532588,
+        "net_drift_pct": -0.16155088852988692,
+        "range_pct": 1.7002568923965147,
+        "trendiness": 0.09501557632398755,
+        "first_mid_usd": 188.795,
+        "last_mid_usd": 188.49,
+        "label": "bearish / choppy/sideways",
+        "top_strategy": "market_maker",
+        "top_pnl": 228.4899999999697
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 206,
+          "fees": -26.779999999999962,
+          "net_pnl": -382.47000000000867,
+          "pnl_per_fill": -1.8566504854369352,
+          "max_dd": 590.589999999993,
+          "sharpe": -0.0007415255695882323,
+          "final_inv": 200,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 26.779999999999962,
+          "gross_pnl": -409.25000000000864,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -0.6128640776699031,
+          "status": "ok",
+          "ticks": 1960772
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 2084,
+          "fees": 1128.1499999999799,
+          "net_pnl": -7001.149999995071,
+          "pnl_per_fill": -3.359476967368076,
+          "max_dd": 10555.34999999643,
+          "sharpe": -0.005339024574097994,
+          "final_inv": 41550,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,097 from peak 4,225",
+          "fees_paid": 1128.1499999999799,
+          "rebates": 0.0,
+          "gross_pnl": -5872.9999999950915,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -4.8911948176583495,
+          "status": "ok",
+          "ticks": 1960772
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 720,
+          "fees": -93.59999999999951,
+          "net_pnl": 228.4899999999697,
+          "pnl_per_fill": 0.31734722222218015,
+          "max_dd": 44.73000000000679,
+          "sharpe": 0.002203597375489629,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 93.59999999999951,
+          "gross_pnl": 134.8899999999702,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -0.024458333333333342,
+          "status": "ok",
+          "ticks": 1960772
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 683,
+          "fees": 217.50000000000222,
+          "net_pnl": -9437.000000000431,
+          "pnl_per_fill": -13.816983894583354,
+          "max_dd": 10979.900000000198,
+          "sharpe": -0.010819935526121338,
+          "final_inv": 8100,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,519 from peak 1,299",
+          "fees_paid": 217.50000000000222,
+          "rebates": 0.0,
+          "gross_pnl": -9219.50000000043,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -2.3118594436310396,
+          "status": "ok",
+          "ticks": 1960772
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_07132021.bin": {
+      "characterization": {
+        "n_ticks": 2307109,
+        "realized_vol_bps": 0.07789990909931932,
+        "net_drift_pct": 1.1384935786185353,
+        "range_pct": 2.6379729260673375,
+        "trendiness": 0.43157894736842106,
+        "first_mid_usd": 144.05,
+        "last_mid_usd": 145.69,
+        "label": "bullish / trending",
+        "top_strategy": "market_maker",
+        "top_pnl": -51.20000000000477
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 39,
+          "fees": -5.069999999999997,
+          "net_pnl": -114.11999999999756,
+          "pnl_per_fill": -2.9261538461537837,
+          "max_dd": 446.269999999999,
+          "sharpe": -0.0002564476999074693,
+          "final_inv": 300,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 5.069999999999997,
+          "gross_pnl": -119.18999999999755,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -3.427948717948718,
+          "status": "ok",
+          "ticks": 2307109
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 617,
+          "fees": 353.7000000000018,
+          "net_pnl": -4557.199999987778,
+          "pnl_per_fill": -7.386061588310824,
+          "max_dd": 15107.399999998866,
+          "sharpe": -0.011772331226852034,
+          "final_inv": 42300,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 15,030 from peak 10,827",
+          "fees_paid": 353.7000000000018,
+          "rebates": 0.0,
+          "gross_pnl": -4203.499999987776,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -3.2706645056726096,
+          "status": "ok",
+          "ticks": 2307109
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 36,
+          "fees": -4.679999999999997,
+          "net_pnl": -51.20000000000477,
+          "pnl_per_fill": -1.4222222222223548,
+          "max_dd": 75.4400000000068,
+          "sharpe": -0.0010263450451813941,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 4.679999999999997,
+          "gross_pnl": -55.88000000000477,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.982777777777778,
+          "status": "ok",
+          "ticks": 2307109
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 897,
+          "fees": 436.8000000000055,
+          "net_pnl": -10478.800000001056,
+          "pnl_per_fill": -11.68205128205246,
+          "max_dd": 10830.600000000948,
+          "sharpe": -0.00673419139077661,
+          "final_inv": 10800,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,042 <= -10,000",
+          "fees_paid": 436.8000000000055,
+          "rebates": 0.0,
+          "gross_pnl": -10042.000000001051,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -1.2775919732441472,
+          "status": "ok",
+          "ticks": 2307109
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_07302019.bin": {
+      "characterization": {
+        "n_ticks": 1214808,
+        "realized_vol_bps": 0.06524616440989883,
+        "net_drift_pct": 0.04550353251107652,
+        "range_pct": 1.3651059753322954,
+        "trendiness": 0.03333333333333334,
+        "first_mid_usd": 208.775,
+        "last_mid_usd": 208.87,
+        "label": "flat / choppy/sideways",
+        "top_strategy": "market_maker",
+        "top_pnl": -94.44999999998947
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 102,
+          "fees": -13.260000000000026,
+          "net_pnl": -329.87000000000495,
+          "pnl_per_fill": -3.234019607843186,
+          "max_dd": 340.8700000000063,
+          "sharpe": -0.0017322219753064792,
+          "final_inv": 200,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 13.260000000000026,
+          "gross_pnl": -343.130000000005,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -3.736568627450981,
+          "status": "ok",
+          "ticks": 1214808
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 2309,
+          "fees": 1326.4499999999757,
+          "net_pnl": -7918.200000001685,
+          "pnl_per_fill": -3.429276743179595,
+          "max_dd": 11669.700000000408,
+          "sharpe": -0.006007402290934558,
+          "final_inv": 30450,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,547 from peak 3,955",
+          "fees_paid": 1326.4499999999757,
+          "rebates": 0.0,
+          "gross_pnl": -6591.75000000171,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -3.893135556517973,
+          "status": "ok",
+          "ticks": 1214808
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 116,
+          "fees": -15.080000000000037,
+          "net_pnl": -94.44999999998947,
+          "pnl_per_fill": -0.8142241379309437,
+          "max_dd": 111.65999999998427,
+          "sharpe": -0.0015209712341741428,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 15.080000000000037,
+          "gross_pnl": -109.52999999998951,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.7718103448275855,
+          "status": "ok",
+          "ticks": 1214808
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 426,
+          "fees": 158.4000000000003,
+          "net_pnl": -9317.399999999663,
+          "pnl_per_fill": -21.871830985914702,
+          "max_dd": 11718.399999999754,
+          "sharpe": -0.004855745872868003,
+          "final_inv": 12800,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 11,421 from peak 2,262",
+          "fees_paid": 158.4000000000003,
+          "rebates": 0.0,
+          "gross_pnl": -9158.999999999663,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -1.4413145539906103,
+          "status": "ok",
+          "ticks": 1214808
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_08132021.bin": {
+      "characterization": {
+        "n_ticks": 1546592,
+        "realized_vol_bps": 0.06485958355282034,
+        "net_drift_pct": 0.07383293620163103,
+        "range_pct": 0.7886700003356043,
+        "trendiness": 0.09361702127659574,
+        "first_mid_usd": 148.985,
+        "last_mid_usd": 149.095,
+        "label": "bullish / choppy/sideways",
+        "top_strategy": "avellaneda",
+        "top_pnl": 39.29000000000322
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 15,
+          "fees": -1.9499999999999993,
+          "net_pnl": 39.29000000000322,
+          "pnl_per_fill": 2.619333333333548,
+          "max_dd": 277.77000000000123,
+          "sharpe": 0.000165000421368477,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 1.9499999999999993,
+          "gross_pnl": 37.340000000003215,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.5773333333333335,
+          "status": "ok",
+          "ticks": 1546592
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 4003,
+          "fees": 2235.1499999999687,
+          "net_pnl": -10141.650000009024,
+          "pnl_per_fill": -2.53351236572796,
+          "max_dd": 12339.850000006336,
+          "sharpe": -0.00987776971840794,
+          "final_inv": 53050,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,100 from peak 2,193",
+          "fees_paid": 2235.1499999999687,
+          "rebates": 0.0,
+          "gross_pnl": -7906.500000009055,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -2.0791906070447164,
+          "status": "ok",
+          "ticks": 1546592
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 30,
+          "fees": -3.8999999999999977,
+          "net_pnl": -14.289999999995622,
+          "pnl_per_fill": -0.4763333333331874,
+          "max_dd": 19.359999999994663,
+          "sharpe": -0.0008175635814463427,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 3.8999999999999977,
+          "gross_pnl": -18.18999999999562,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -0.6563333333333333,
+          "status": "ok",
+          "ticks": 1546592
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 1086,
+          "fees": 400.8000000000075,
+          "net_pnl": -8468.800000001345,
+          "pnl_per_fill": -7.798158379375088,
+          "max_dd": 10784.000000000411,
+          "sharpe": -0.0023983807316501605,
+          "final_inv": 25800,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,342 from peak 2,274",
+          "fees_paid": 400.8000000000075,
+          "rebates": 0.0,
+          "gross_pnl": -8068.000000001338,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -1.1546961325966851,
+          "status": "ok",
+          "ticks": 1546592
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_08302019.bin": {
+      "characterization": {
+        "n_ticks": 1151385,
+        "realized_vol_bps": 0.08637141393921435,
+        "net_drift_pct": -0.680417766992601,
+        "range_pct": 1.5345086003854114,
+        "trendiness": 0.4434108527131783,
+        "first_mid_usd": 210.165,
+        "last_mid_usd": 208.735,
+        "label": "bearish / trending",
+        "top_strategy": "market_maker",
+        "top_pnl": -212.9999999999676
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 293,
+          "fees": -38.09000000000004,
+          "net_pnl": -469.41000000005283,
+          "pnl_per_fill": -1.602081911262979,
+          "max_dd": 469.41000000005283,
+          "sharpe": -0.0016511799389685626,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 38.09000000000004,
+          "gross_pnl": -507.50000000005286,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -2.573378839590443,
+          "status": "ok",
+          "ticks": 1151385
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 349,
+          "fees": 197.70000000000013,
+          "net_pnl": -10235.199999999804,
+          "pnl_per_fill": -29.327220630371933,
+          "max_dd": 10242.39999999977,
+          "sharpe": -0.06111871364606802,
+          "final_inv": 29800,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,037 <= -10,000",
+          "fees_paid": 197.70000000000013,
+          "rebates": 0.0,
+          "gross_pnl": -10037.499999999804,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -4.078796561604585,
+          "status": "ok",
+          "ticks": 1151385
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 372,
+          "fees": -48.36000000000024,
+          "net_pnl": -212.9999999999676,
+          "pnl_per_fill": -0.5725806451612032,
+          "max_dd": 212.9999999999676,
+          "sharpe": -0.0022385677663284793,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 48.36000000000024,
+          "gross_pnl": -261.35999999996784,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.2442473118279562,
+          "status": "ok",
+          "ticks": 1151385
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 1362,
+          "fees": 512.400000000008,
+          "net_pnl": -5826.399999999865,
+          "pnl_per_fill": -4.2778267254037186,
+          "max_dd": 17083.600000000235,
+          "sharpe": -0.0005636263516062413,
+          "final_inv": 16800,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 15,350 from peak 10,036",
+          "fees_paid": 512.400000000008,
+          "rebates": 0.0,
+          "gross_pnl": -5313.999999999857,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -1.2430249632892805,
+          "status": "ok",
+          "ticks": 1151385
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_10182019.bin": {
+      "characterization": {
+        "n_ticks": 1636766,
+        "realized_vol_bps": 0.0830478652778584,
+        "net_drift_pct": 0.6753445961780182,
+        "range_pct": 1.39755853341571,
+        "trendiness": 0.48323170731707316,
+        "first_mid_usd": 234.695,
+        "last_mid_usd": 236.28,
+        "label": "bullish / trending",
+        "top_strategy": "ofi",
+        "top_pnl": 12911.999999998825
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 257,
+          "fees": -33.40999999999995,
+          "net_pnl": -1149.8700000000483,
+          "pnl_per_fill": -4.474202334630538,
+          "max_dd": 1162.100000000053,
+          "sharpe": -0.0028397919734257115,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 33.40999999999995,
+          "gross_pnl": -1183.2800000000482,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -3.8473929961089492,
+          "status": "ok",
+          "ticks": 1636766
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 3171,
+          "fees": 1673.2499999999523,
+          "net_pnl": 4686.249999996566,
+          "pnl_per_fill": 1.477846105328466,
+          "max_dd": 11309.450000007917,
+          "sharpe": 0.0014925185760576068,
+          "final_inv": 29750,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,065 from peak 16,573",
+          "fees_paid": 1673.2499999999523,
+          "rebates": 0.0,
+          "gross_pnl": 6359.499999996518,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -4.423446862188584,
+          "status": "ok",
+          "ticks": 1636766
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 558,
+          "fees": -72.54000000000025,
+          "net_pnl": -366.5000000000253,
+          "pnl_per_fill": -0.6568100358423392,
+          "max_dd": 373.2300000000244,
+          "sharpe": -0.0013123779649917202,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 72.54000000000025,
+          "gross_pnl": -439.04000000002554,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -0.973189964157706,
+          "status": "ok",
+          "ticks": 1636766
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 328,
+          "fees": 153.0000000000001,
+          "net_pnl": 12911.999999998825,
+          "pnl_per_fill": 39.365853658533005,
+          "max_dd": 14673.999999999594,
+          "sharpe": 0.0012676764416680592,
+          "final_inv": 25400,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 11,641 from peak 24,706",
+          "fees_paid": 153.0000000000001,
+          "rebates": 0.0,
+          "gross_pnl": 13064.999999998825,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -2.1707317073170733,
+          "status": "ok",
+          "ticks": 1636766
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_book_full_10302019.bin": {
+      "characterization": {
+        "n_ticks": 739802,
+        "realized_vol_bps": 0.12269280598342612,
+        "net_drift_pct": -0.6127951630035133,
+        "range_pct": 1.658632241196176,
+        "trendiness": 0.3694581280788178,
+        "first_mid_usd": 244.78,
+        "last_mid_usd": 243.28,
+        "label": "bearish / trending",
+        "top_strategy": "market_maker",
+        "top_pnl": -1270.7399999999504
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 965,
+          "fees": -125.4499999999984,
+          "net_pnl": -2214.290000000057,
+          "pnl_per_fill": -2.294601036269489,
+          "max_dd": 2403.630000000021,
+          "sharpe": -0.007265837800048075,
+          "final_inv": 300,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 125.4499999999984,
+          "gross_pnl": -2339.7400000000553,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -2.8935129533678725,
+          "status": "ok",
+          "ticks": 739802
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 423,
+          "fees": 276.6,
+          "net_pnl": -11268.59999999892,
+          "pnl_per_fill": -26.639716312054183,
+          "max_dd": 11356.349999998924,
+          "sharpe": -0.05722141046343408,
+          "final_inv": 54100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,992 <= -10,000",
+          "fees_paid": 276.6,
+          "rebates": 0.0,
+          "gross_pnl": -10991.99999999892,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -5.300236406619385,
+          "status": "ok",
+          "ticks": 739802
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 1278,
+          "fees": -166.13999999999697,
+          "net_pnl": -1270.7399999999504,
+          "pnl_per_fill": -0.9943192488262523,
+          "max_dd": 1292.9299999999469,
+          "sharpe": -0.006791207379878222,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "fees_paid": 0.0,
+          "rebates": 166.13999999999697,
+          "gross_pnl": -1436.8799999999474,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "maker",
+          "avg_spread_capture": -1.5621126760563382,
+          "status": "ok",
+          "ticks": 739802
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 764,
+          "fees": 394.50000000000256,
+          "net_pnl": -2887.5000000003142,
+          "pnl_per_fill": -3.779450261780516,
+          "max_dd": 13069.000000000928,
+          "sharpe": -0.0008165135488052296,
+          "final_inv": 7500,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,732 from peak 8,239",
+          "fees_paid": 394.50000000000256,
+          "rebates": 0.0,
+          "gross_pnl": -2493.0000000003115,
+          "fee_model": "Nasdaq per-share: taker fee $0.0030/sh, maker rebate $0.0013/sh (nasdaqtrader.com/PriceList (current Nasdaq equities schedule, Tape C, >= $1); 2019-2021 schedules may have differed slightly; SEC Section 31 and FINRA TAF on sells not modelled)",
+          "kind": "taker",
+          "avg_spread_capture": -3.7866492146596857,
+          "status": "ok",
+          "ticks": 739802
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    }
+  },
+  "relative_ranking": {
+    "most_volatile": "aapl_book_full_10302019.bin",
+    "most_bullish": "aapl_book_full_01302019.bin",
+    "most_bearish": "aapl_book_full_08302019.bin",
+    "most_sideways": "aapl_book_full_07302019.bin"
+  }
+}

@@ -64,11 +64,50 @@ stage rtl_brain       rtl/tick_to_trade_top.sv rtl/strategy_engine.sv \
                       rtl/strategy_depth_maker.sv \
                       rtl/pipe_divu.sv \
                       rtl/itch_parser.sv rtl/order_book_m2.sv \
+                      rtl/order_book_v3.sv rtl/order_store.sv rtl/price_ladder.sv \
                       rtl/risk_check.sv rtl/heartbeat_watchdog.sv \
                       rtl/strat_sel_guard.sv rtl/absolute_order_guard.sv \
                       rtl/volatility_breaker.sv rtl/decision_output_fifo.sv \
                       rtl/latency_counter.sv \
                    -- $X/rtl_brain_ooc.xdc
+
+# ---- 10G system IPs (rtl/hft_system_top.sv is the flat reference) ----------
+# File lists derived with `verilator --MMD -y rtl -y rtl/cdc --top-module <top>`
+# (every module the top elaborates, nothing else) -- ooc_lint.sh re-proves it.
+
+stage hft_core        rtl/hft_core.sv rtl/multi_symbol_top.sv rtl/multi_symbol_book.sv \
+                      rtl/market_state.sv rtl/order_ts_log.sv rtl/pnl_guard.sv rtl/symbol_kvs.sv rtl/symbol_kvs_csr.sv \
+                      rtl/udp_rx.sv rtl/mold_feed.sv rtl/mold_ab_arbiter.sv rtl/mold_ab_grant.sv rtl/feed_front64.sv rtl/mold_rx64.sv rtl/mold_feed64.sv \
+                      rtl/mold_hdr_capture.sv rtl/mold_rx.sv \
+                      rtl/itch_parser.sv rtl/order_book_m2.sv \
+                      rtl/order_book_v3.sv rtl/order_store.sv rtl/price_ladder.sv \
+                      rtl/strategy_engine.sv rtl/strategy_select.sv rtl/strategy_imbalance.sv \
+                      rtl/strategy_ofi.sv rtl/strategy_market_maker.sv \
+                      rtl/strategy_ofi_maker.sv rtl/strategy_avellaneda.sv \
+                      rtl/strategy_depth_maker.sv rtl/pipe_divu.sv \
+                      rtl/risk_check.sv rtl/heartbeat_watchdog.sv \
+                      rtl/strat_sel_guard.sv rtl/absolute_order_guard.sv \
+                      rtl/volatility_breaker.sv rtl/decision_output_fifo.sv \
+                      rtl/latency_counter.sv \
+                      rtl/ouch_encoder.sv rtl/order_session.sv rtl/soup_client.sv \
+                      rtl/tcp_engine.sv rtl/tcp_frame_tx.sv rtl/tcp_frame_tx64.sv rtl/tcp_frame_rx.sv \
+                      rtl/arp_responder.sv rtl/mold_rereq_tx.sv rtl/order_tracker.sv \
+                   -- $X/hft_core_ooc.xdc
+
+stage xgmii_mac_10g   rtl/xgmii_mac_10g.sv rtl/xgmii_mac_tx.sv rtl/xgmii_mac_rx.sv \
+                   -- $X/xgmii_mac_10g_ooc.xdc
+
+stage axis_packet_fifo $C/axis_packet_fifo.sv $C/packet_async_fifo.sv \
+                   -- $CX/axis_packet_fifo_ooc.xdc $CX/axis_packet_fifo.xdc
+
+stage counter_mirror  $C/counter_mirror.sv $C/handshake_mcp.sv $C/sync_2ff.sv \
+                   -- $CX/counter_mirror_ooc.xdc $CX/counter_mirror.xdc
+
+stage axis_pack_8to64  rtl/axis_pack_8to64.sv \
+                   -- $X/axis_pack_8to64_ooc.xdc
+
+stage axis_unpack_64to8 rtl/axis_unpack_64to8.sv \
+                   -- $X/axis_unpack_64to8_ooc.xdc
 
 echo
 echo "staged into $OUT/  --  regenerate any time, never edit in place"

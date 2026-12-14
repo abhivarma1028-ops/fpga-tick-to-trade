@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import os
 import time
+import uuid
 import asyncio
 import logging
 from dataclasses import dataclass, field
@@ -98,6 +99,14 @@ class AlpacaBridge:
         self._order_times  = {}      # rate_key -> deque of send times
         self._sent         = 0
         self._blocked      = 0
+        # client_order_id = "hft-<session>-<seq>": unique per order and per
+        # bridge instance, so an order whose submit response was lost can be
+        # looked up instead of guessed about (deep review finding 6).
+        self._session      = uuid.uuid4().hex[:10]
+        self._coid_seq     = 0
+        self._unconfirmed  = {}      # coid -> (rate_key, signed qty): outcome unknown
+        self._recovered    = 0       # ambiguous errors resolved as "order is live"
+        self._last_reconcile = 0.0
 
     # ------------------------------------------------------------------ conn
     async def connect(self):
@@ -172,8 +181,94 @@ class AlpacaBridge:
         self._strategy_position_qty[rate_key] = \
             self._strategy_position_qty.get(rate_key, 0.0) + signed
 
+    # ------------------------------------------------------------------ submit
+    def _next_coid(self) -> str:
+        self._coid_seq += 1
+        return f"hft-{self._session}-{self._coid_seq}"
+
+    @staticmethod
+    def _http_status(e: Exception):
+        """HTTP status of an Alpaca APIError, else None (timeout, connection
+        reset, anything that never produced a response)."""
+        try:
+            return getattr(e, "status_code", None)
+        except Exception:                            # malformed error body
+            return None
+
+    def _submit(self, req, rate_key: str, signed: float) -> tuple[bool, str]:
+        """Submit with a client_order_id and decide what an exception MEANS.
+
+        The position was already booked optimistically. Only a DEFINITE
+        rejection (the venue answered 4xx) rolls it back. A timeout / dropped
+        connection / 5xx may have happened AFTER the venue accepted the order,
+        so the order is looked up by its client_order_id:
+          found            -> it is live: keep the position, report accepted;
+          definite 404     -> it never arrived: roll back;
+          lookup fails too -> keep the position (the conservative choice: the
+                              exposure caps then count it) and record it as
+                              UNCONFIRMED for reconcile_unconfirmed().
+        Rolling back an order that is actually live would let the strategy
+        send more and exceed every cap -- the failure this replaces."""
+        coid = req.client_order_id
+        try:
+            order = self.client.submit_order(req)
+            return True, f"submitted {order.id}"
+        except Exception as e:
+            status = self._http_status(e)
+            if status is not None and 400 <= status < 500:
+                self._track_position(rate_key, -signed)
+                self._sent -= 1
+                log.error("Order %s rejected by Alpaca (%s): %s", coid, status, e)
+                return False, f"rejected: {e}"
+            log.error("Order %s outcome unknown (%s) -- looking it up", coid, e)
+            try:
+                order = self.client.get_order_by_client_id(coid)
+                self._recovered += 1
+                log.warning("Order %s IS live (id=%s status=%s) -- position kept",
+                            coid, order.id, order.status)
+                return True, f"submitted {order.id} (recovered after: {e})"
+            except Exception as e2:
+                if self._http_status(e2) == 404:
+                    self._track_position(rate_key, -signed)
+                    self._sent -= 1
+                    log.error("Order %s never reached Alpaca -- rolled back", coid)
+                    return False, f"not sent: {e}"
+                self._unconfirmed[coid] = (rate_key, signed)
+                log.error("Order %s UNCONFIRMED (lookup failed: %s) -- position kept; "
+                          "call reconcile_unconfirmed()", coid, e2)
+                return True, f"unconfirmed {coid}: {e}"
+
+    def reconcile_unconfirmed(self) -> dict:
+        """Resolve every UNCONFIRMED order by looking it up again: found ->
+        confirmed (position stays); 404 -> never arrived (position rolled
+        back); still failing -> stays unconfirmed. Returns the counts."""
+        res = {"confirmed": 0, "rolled_back": 0, "still_unknown": 0}
+        for coid, (rate_key, signed) in list(self._unconfirmed.items()):
+            try:
+                self.client.get_order_by_client_id(coid)
+                res["confirmed"] += 1
+                del self._unconfirmed[coid]
+            except Exception as e:
+                if self._http_status(e) == 404:
+                    self._track_position(rate_key, -signed)
+                    self._sent -= 1
+                    res["rolled_back"] += 1
+                    del self._unconfirmed[coid]
+                else:
+                    res["still_unknown"] += 1
+        return res
+
+    def _maybe_reconcile(self, every_s: float = 5.0):
+        """Retry unconfirmed lookups from the SENDING thread (the one that owns
+        the position state -- no lock needed), at most every `every_s`."""
+        if self._unconfirmed and not self.dry_run and time.time() - self._last_reconcile >= every_s:
+            self._last_reconcile = time.time()
+            r = self.reconcile_unconfirmed()
+            log.warning("reconciled unconfirmed orders: %s", r)
+
     # ------------------------------------------------------------------ send
     async def send_decision(self, dec: Decision) -> bool:
+        self._maybe_reconcile()
         price_usd = dec.price_ticks / TICKS_PER_USD
         qty       = (dec.size / RTL_LOT) * self.cfg.qty_per_lot
         side      = "BUY" if dec.action == 0 else "SELL"
@@ -200,30 +295,36 @@ class AlpacaBridge:
             log.info("DRY-RUN: not transmitted")
             return True
 
+        # IOC: this async path serves the TAKER strategies (live_feed), whose
+        # order lifts/hits the touch now or not at all. GTC let a taker that
+        # missed rest on the book and fill later at a stale price (deep review
+        # 2026-09-26, finding 5). Alpaca crypto supports GTC and IOC only.
         req = LimitOrderRequest(
-            symbol        = self.cfg.symbol,
-            qty           = round(qty, 8),
-            side          = OrderSide.BUY if dec.action == 0 else OrderSide.SELL,
-            time_in_force = TimeInForce.GTC,      # crypto: GTC/IOC only, not DAY
-            limit_price   = round(price_usd, 2),
+            symbol          = self.cfg.symbol,
+            qty             = round(qty, 8),
+            side            = OrderSide.BUY if dec.action == 0 else OrderSide.SELL,
+            time_in_force   = TimeInForce.IOC,
+            limit_price     = round(price_usd, 2),
+            client_order_id = self._next_coid(),
         )
-        try:
-            order = self.client.submit_order(req)
-            log.info("Submitted %s id=%s status=%s", self.cfg.symbol, order.id, order.status)
-            return True
-        except Exception as e:
-            log.error("Order rejected by Alpaca: %s", e)
-            self._track_position("async", -(qty if side == "BUY" else -qty))  # roll back
-            self._sent -= 1
-            return False
+        ok, why = self._submit(req, "async", qty if side == "BUY" else -qty)
+        log.info("Order %s: %s", req.client_order_id, why)
+        return ok
 
-    def send_decision_sync(self, dec: Decision, rate_key: str = "default") -> tuple[bool, str]:
+    def send_decision_sync(self, dec: Decision, rate_key: str = "default",
+                           tif: str = "ioc") -> tuple[bool, str]:
         """Synchronous entry point for thread-based callers (monitor_server runs
         its feed in a plain thread, not an event loop).
 
         Returns (accepted, reason). The risk checks are pure computation; only
         the actual submit does I/O, and that is skipped entirely in dry-run.
+
+        tif: "ioc" (default -- takers: fill now or cancel) or "gtc" (makers:
+        a resting quote). Anything else is rejected rather than guessed.
         """
+        if tif not in ("ioc", "gtc"):
+            return False, f"unsupported time in force {tif!r}"
+        self._maybe_reconcile()
         price_usd = dec.price_ticks / TICKS_PER_USD
         qty       = (dec.size / RTL_LOT) * self.cfg.qty_per_lot
         side      = "BUY" if dec.action == 0 else "SELL"
@@ -242,20 +343,14 @@ class AlpacaBridge:
             return True, "dry-run"
 
         req = LimitOrderRequest(
-            symbol        = self.cfg.symbol,
-            qty           = round(qty, 8),
-            side          = OrderSide.BUY if dec.action == 0 else OrderSide.SELL,
-            time_in_force = TimeInForce.GTC,
-            limit_price   = round(price_usd, 2),
+            symbol          = self.cfg.symbol,
+            qty             = round(qty, 8),
+            side            = OrderSide.BUY if dec.action == 0 else OrderSide.SELL,
+            time_in_force   = TimeInForce.IOC if tif == "ioc" else TimeInForce.GTC,
+            limit_price     = round(price_usd, 2),
+            client_order_id = self._next_coid(),
         )
-        try:
-            order = self.client.submit_order(req)
-            return True, f"submitted {order.id}"
-        except Exception as e:
-            self._track_position(rate_key, -(qty if side == "BUY" else -qty))
-            self._sent -= 1
-            log.error("Order rejected by Alpaca: %s", e)
-            return False, f"rejected: {e}"
+        return self._submit(req, rate_key, qty if side == "BUY" else -qty)
 
     def arm(self, paper: bool = True, live: bool = False):
         """Move between dry-run / paper / live. Returns the resulting mode."""
@@ -296,6 +391,8 @@ class AlpacaBridge:
                 for k, v in self._strategy_position_qty.items()
             },
             "max_strategy_position_usd": self.cfg.max_strategy_position_usd,
+            "unconfirmed":  len(self._unconfirmed),   # submits with unknown outcome
+            "recovered":    self._recovered,          # ambiguous errors found live
         }
 
 

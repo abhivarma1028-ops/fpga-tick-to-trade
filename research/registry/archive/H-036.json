@@ -1,0 +1,36 @@
+{
+ "id": "H-036",
+ "title": "Raw-feed trigger path (pattern matcher)",
+ "thesis": "Triggering a decision from raw parsed ITCH fields (e.g. an execution at the touch) before the order book commits cuts tick-to-trade substantially without hurting decision quality.",
+ "category": "hardware",
+ "conditions": "KR260 core: itch_parser -> (fast trigger) vs itch_parser -> order_book_v3 -> strategy",
+ "retire_if": "latency gain < 10% or decisions diverge from the book-based golden",
+ "status": "retired",
+ "next": "DEFERRED (user: no implementation now). First check which strategy signals can be computed without the committed book.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Exegy: raw pattern-matcher path 389 ns vs book-based 624 ns (-38%); Nexus <270 ns raw-signal vs <2.0 us book-triggered.",
+   "evidence": "Our 307 ns (sim, last-byte-to-/S/, full L3 book) ~ 420-450 ns SOP-to-SOP once packet reception and PCS/PMA are added, i.e. already below their book-based figure on paper.",
+   "source": "exegy.com/products/nxaccess (+ factsheet 2025-03 nxAccess), nxframework, exegy-nexus factsheet 2026-04"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Sized against our own breakdown: low value here.",
+   "evidence": "Exegy gains 235 ns by skipping normalization + book building; our book + strategy + risk is only 36 ns, so a raw trigger saves at most ~30 ns and risks decisions that diverge from the book-based golden. Correction: our 307 ns is already SOP-to-SOP at XGMII (feed /S/ -> order /S/), ~340-370 ns with PCS/PMA, vs Exegy 624 ns (book) / 389 ns (raw).",
+   "source": "docs/35_kr260_latency_measured.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Not built: sized against our own breakdown, too little to gain.",
+   "evidence": "Our book + strategy + risk is 36 ns; a raw trigger could save at most ~30 ns and would let decisions diverge from the book-based golden. RX cut-through (H-037) and templates (H-035) took 57.6 ns instead.",
+   "source": "docs/41"
+  }
+ ]
+}

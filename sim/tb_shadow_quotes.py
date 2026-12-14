@@ -14,6 +14,10 @@ to have in hand before the AWS run.
 Run:
     cd sim && SHADOW_N=80 SHADOW_SEED=1 make SIM=questa \
         TOPLEVEL=tick_to_trade_top MODULE=tb_shadow_quotes
+
+NOTE (2026-09-26 health check): this bench drives ONE byte per beat, so
+tick_to_trade_top must be built with -GBYTES_PER_BEAT=1 (its default is 8
+since the parser was widened); `make legacy-test` does that.
 """
 
 import cocotb

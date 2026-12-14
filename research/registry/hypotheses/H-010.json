@@ -1,0 +1,36 @@
+{
+ "id": "H-010",
+ "title": "Pull quotes on a fast move",
+ "thesis": "Pulling the join maker's quotes after a > 3 bps mid move within 1 s reduces its losses.",
+ "category": "signal",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; unseen 6 days",
+ "retire_if": "unseen loss not smaller",
+ "status": "conditional",
+ "next": "In RTL: deferred by the user (2026-10-08).",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-29",
+   "status": "under_review",
+   "trigger": "Formed: overnight tuning; helps most in thin names.",
+   "evidence": "VALID -$25.1k vs -$46.5k base, but the TRAIN ranking was the opposite.",
+   "source": "reports/overnight_provisional_rules_2026-09-29.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "conditional",
+   "trigger": "Held up on unseen days, still negative.",
+   "evidence": "mv3_1s -$81.2k vs -$117.1k base; better on 6 of 6 unseen days.",
+   "source": "NASDAQ_DATA/freeze/UNSEEN_REPORT.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-12",
+   "status": "conditional",
+   "trigger": "One-knob test on top of the fade+VPIN maker (x_mv3, TRAIN+VALID 504 symbol-days)",
+   "evidence": "x_mv3 TRAIN +21,626 / VALID +5,686 vs base v_w45h55 +32,266 / +6,437; fills 1,288 vs 2,191 -- pull-on-fast-move does NOT help the fade maker (the fade gate already conditions on moves). Still holds only for the plain join maker.",
+   "source": "pnl/tune/x_mv3 (SSD)"
+  }
+ ]
+}

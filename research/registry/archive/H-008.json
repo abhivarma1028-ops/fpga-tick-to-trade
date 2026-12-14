@@ -1,0 +1,36 @@
+{
+ "id": "H-008",
+ "title": "Join maker (whole cent, lean, imbalance pull)",
+ "thesis": "Quoting at the touch in whole cents, leaning 1 c per 200 sh and pulling on |imbalance| > 0.3, is profitable.",
+ "category": "strategy",
+ "conditions": "9 full AAPL days (2019-2021), true L3 book, NASDAQ per-share fees (taker $0.0030, maker rebate $0.0013); then 63 symbols",
+ "retire_if": "held-out net < 0",
+ "status": "retired",
+ "next": "Kept as the base the later makers build on (MM_JOIN = 1 in the KR260 RTL).",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: the best maker of the first P&L study.",
+   "evidence": "Held-out -$2.8k vs -$16.8k for the original maker; 2 of 9 days positive.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-27",
+   "status": "conditional",
+   "trigger": "Put in RTL (MM_JOIN), proven decision-for-decision, as the least-bad maker.",
+   "evidence": "RTL P&L identical to pnl_lab on all 9 days (-$3,914.48).",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-09-30",
+   "status": "retired",
+   "trigger": "Loses on unseen days on 63 symbols.",
+   "evidence": "join_base -$117.1k on 6 unseen days; TRAIN -$5.0k, VALID -$46.5k.",
+   "source": "NASDAQ_DATA/freeze/UNSEEN_REPORT.md"
+  }
+ ]
+}

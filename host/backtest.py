@@ -23,8 +23,15 @@ against LATER ticks as they arrive.
     size ahead of it is observed to be exhausted. A fill can land on a later
     tick than the one that posted the quote, not just the very next one.
 
-Both are charged the same fee (fee_bps of notional per fill) and marked to the
-current mid each tick, so PnL, drawdown and a Sharpe-like ratio are comparable.
+Exchange charges come from host/fee_model.py. DEFAULT (since 2026-09-27): the
+realistic Nasdaq per-share model -- a taker pays $0.0030/share, a maker adding
+displayed liquidity earns a $0.0013/share rebate (source and caveats in
+fee_model.py). The old flat model (fee_bps of notional on EVERY fill, maker or
+taker) is still reachable: pass fee_bps=... to a runner, or --fee-model bps
+--fee-bps 1.0 on the command line, and the pre-2026-09-27 numbers reproduce.
+Every row carries its fee model, fees paid, rebates earned, and net fees.
+Everything is marked to the current mid each tick, so PnL, drawdown and a
+Sharpe-like ratio are comparable.
 
 Run:
     cd host && python backtest.py                 # default sweep of seeds
@@ -44,6 +51,7 @@ from portfolio import Portfolio, TICKS_PER_USD
 from strategy_registry import StrategyBook, AVAILABLE, RTL_STRAT_SEL
 from queue_fill import QueueFillSim
 from pairs_trading import PairsConfig, PairsTrader
+from fee_model import FeeModel, resolve as resolve_fees, add_cli as add_fee_cli, from_args as fees_from_args
 
 USD = TICKS_PER_USD
 
@@ -113,8 +121,25 @@ def history_stream_ticks(jsonl_path, symbol=None):
     return stream
 
 
-def _metrics(name, pf, curve, fills, fees):
-    """Assemble a result row from the marked-equity curve (already net of fees)."""
+class _FeeLedger:
+    """Net fee cost of a run, split into fees paid and rebates earned."""
+    __slots__ = ("fm", "paid", "rebates")
+
+    def __init__(self, fm: FeeModel):
+        self.fm, self.paid, self.rebates = fm, 0.0, 0.0
+
+    def charge(self, price_ticks, size, passive) -> float:
+        c = self.fm.charge(price_ticks, size, passive)
+        if c >= 0:
+            self.paid += c
+        else:
+            self.rebates -= c
+        return c
+
+
+def _metrics(name, pf, curve, fills, fees, ledger=None):
+    """Assemble a result row from the marked-equity curve (already net of fees).
+    `fees` is the NET fee cost (paid minus rebates; negative = net rebate)."""
     net = curve[-1] if curve else 0.0
     peak, dd = float("-inf"), 0.0
     for e in curve:
@@ -130,10 +155,16 @@ def _metrics(name, pf, curve, fills, fees):
         "name": name, "fills": fills, "fees": fees, "net_pnl": net,
         "pnl_per_fill": (net / fills) if fills else 0.0,
         "max_dd": dd, "sharpe": sharpe, "final_inv": inv,
+        "halted": pf.halted, "halt_reason": pf.halt_reason,
+        "fees_paid": ledger.paid if ledger else fees,
+        "rebates": ledger.rebates if ledger else 0.0,
+        "gross_pnl": net + fees,
+        "fee_model": ledger.fm.label() if ledger else "unspecified",
     }
 
 
-def run_taker(stream, fee_bps=1.0, threshold=15):
+def run_taker(stream, fee_bps=None, threshold=15, fees_model=None):
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     strat = SoftwareStrategy(bid_thresh=threshold, ask_thresh=threshold)
     curve, fills, fees = [], 0, 0.0
@@ -146,21 +177,21 @@ def run_taker(stream, fee_bps=1.0, threshold=15):
             # aggressive: fills immediately at its own limit price
             price = dec.price
             pf.on_fill(sym, dec.action, dec.size, price)
-            fee = (fee_bps / 1e4) * (price / USD) * dec.size
-            fees += fee
+            fees += led.charge(price, dec.size, False)
             fills += 1
         # mark to the NEXT mid, record equity net of cumulative fees
         nbp, _, nap, _ = stream[i + 1]
         pf.mark_price(sym, (nbp + nap) // 2)
         curve.append(pf.equity() - fees)
-    return _metrics("taker (crosses spread)", pf, curve, fills, fees)
+    return _metrics("taker (crosses spread)", pf, curve, fills, fees, led)
 
 
-def run_ofi(stream, fee_bps=1.0, window=10, threshold=1500):
+def run_ofi(stream, fee_bps=None, window=10, threshold=1500, fees_model=None):
     """OFI directional taker (Cont-Kukanov-Stoikov): trades the order-flow signal,
     crossing the spread like the imbalance taker. Same fill model as run_taker so
     the two signals are compared apples-to-apples."""
     from ofi_signal import OFISignal
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     sig = OFISignal(window=window, threshold=threshold)
     curve, fills, fees = [], 0, 0.0
@@ -170,15 +201,15 @@ def run_ofi(stream, fee_bps=1.0, window=10, threshold=1500):
         dec = sig.update(bp, bs, ap, asz)
         if dec is not None:
             pf.on_fill(sym, dec.action, dec.size, dec.price)
-            fees += (fee_bps / 1e4) * (dec.price / USD) * dec.size
+            fees += led.charge(dec.price, dec.size, False)
             fills += 1
         nbp, _, nap, _ = stream[i + 1]
         pf.mark_price(sym, (nbp + nap) // 2)
         curve.append(pf.equity() - fees)
-    return _metrics("OFI taker (order-flow)", pf, curve, fills, fees)
+    return _metrics("OFI taker (order-flow)", pf, curve, fills, fees, led)
 
 
-def run_maker(stream, cfg: MMConfig = None, fee_bps=1.0):
+def run_maker(stream, cfg: MMConfig = None, fee_bps=None, fees_model=None):
     """Fill model with BOTH revenue and risk, the way a real maker experiences it:
 
       * SPREAD CAPTURE (revenue): a resting quote fills via QueueFillSim (see
@@ -191,6 +222,7 @@ def run_maker(stream, cfg: MMConfig = None, fee_bps=1.0):
         to the moving mid; on one-sided drift the inventory bleeds until quote
         skew pulls it back to flat.
     """
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     mm = MarketMaker(cfg)
     qsim = QueueFillSim()
@@ -210,23 +242,24 @@ def run_maker(stream, cfg: MMConfig = None, fee_bps=1.0):
             q.bid_price, q.bid_size, q.ask_price, q.ask_size, bp, bs, ap, asz)
         if bid_hit:
             pf.on_fill(sym, 0, fb_sz, fb_px)          # we BUY at our bid
-            fees += (fee_bps / 1e4) * (fb_px / USD) * fb_sz
+            fees += led.charge(fb_px, fb_sz, True)
             fills += 1
         if ask_hit:
             pf.on_fill(sym, 1, fa_sz, fa_px)          # we SELL at our ask
-            fees += (fee_bps / 1e4) * (fa_px / USD) * fa_sz
+            fees += led.charge(fa_px, fa_sz, True)
             fills += 1
 
         pf.mark_price(sym, next_mid)
         curve.append(pf.equity() - fees)
-    return _metrics("maker (earns spread)", pf, curve, fills, fees)
+    return _metrics("maker (earns spread)", pf, curve, fills, fees, led)
 
 
-def run_ofi_maker(stream, cfg=None, fee_bps=1.0):
+def run_ofi_maker(stream, cfg=None, fee_bps=None, fees_model=None):
     """OFI-driven maker — same QueueFillSim fill model as run_maker (see its
     docstring) so the ONLY difference vs the plain maker is the OFI drift
     tilt on the quote centre."""
     from ofi_maker import OFIMaker
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     mm = OFIMaker(cfg)
     qsim = QueueFillSim()
@@ -242,23 +275,24 @@ def run_ofi_maker(stream, cfg=None, fee_bps=1.0):
             q.bid_price, q.bid_size, q.ask_price, q.ask_size, bp, bs, ap, asz)
         if bid_hit:
             pf.on_fill(sym, 0, fb_sz, fb_px)
-            fees += (fee_bps / 1e4) * (fb_px / USD) * fb_sz
+            fees += led.charge(fb_px, fb_sz, True)
             fills += 1
         if ask_hit:
             pf.on_fill(sym, 1, fa_sz, fa_px)
-            fees += (fee_bps / 1e4) * (fa_px / USD) * fa_sz
+            fees += led.charge(fa_px, fa_sz, True)
             fills += 1
         pf.mark_price(sym, (nbp + nap) // 2)
         curve.append(pf.equity() - fees)
-    return _metrics("OFI-driven maker", pf, curve, fills, fees)
+    return _metrics("OFI-driven maker", pf, curve, fills, fees, led)
 
 
-def run_as(stream, cfg=None, fee_bps=1.0):
+def run_as(stream, cfg=None, fee_bps=None, fees_model=None):
     """Avellaneda-Stoikov maker — SAME QueueFillSim fill model as run_maker
     (see its docstring) so it is an apples-to-apples comparison: only the
     QUOTING LOGIC differs (fixed spread + linear skew vs A-S reservation
     price + optimal spread from vol/inventory)."""
     from avellaneda_stoikov import AvellanedaStoikov
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     mm = AvellanedaStoikov(cfg)
     qsim = QueueFillSim()
@@ -275,18 +309,18 @@ def run_as(stream, cfg=None, fee_bps=1.0):
             q.bid_price, q.bid_size, q.ask_price, q.ask_size, bp, bs, ap, asz)
         if bid_hit:
             pf.on_fill(sym, 0, fb_sz, fb_px)
-            fees += (fee_bps / 1e4) * (fb_px / USD) * fb_sz
+            fees += led.charge(fb_px, fb_sz, True)
             fills += 1
         if ask_hit:
             pf.on_fill(sym, 1, fa_sz, fa_px)
-            fees += (fee_bps / 1e4) * (fa_px / USD) * fa_sz
+            fees += led.charge(fa_px, fa_sz, True)
             fills += 1
         pf.mark_price(sym, next_mid)
         curve.append(pf.equity() - fees)
-    return _metrics("A-S maker (optimal)", pf, curve, fills, fees)
+    return _metrics("A-S maker (optimal)", pf, curve, fills, fees, led)
 
 
-def run_pairs_trading(stream1, stream2, cfg: PairsConfig, fee_bps=1.0):
+def run_pairs_trading(stream1, stream2, cfg: PairsConfig, fee_bps=None, fees_model=None):
     """Backtest host/pairs_trading.py's PairsTrader over two SYNCHRONIZED tick
     streams (same shape as the other runners' single stream). Unlike every
     other runner here, this drives TWO symbols per tick -- structurally
@@ -301,6 +335,7 @@ def run_pairs_trading(stream1, stream2, cfg: PairsConfig, fee_bps=1.0):
     views already sum independently over every book, so no combined-pair
     bookkeeping is needed.
     """
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     trader = PairsTrader(cfg)
     curve, fills, fees = [], 0, 0.0
@@ -316,16 +351,16 @@ def run_pairs_trading(stream1, stream2, cfg: PairsConfig, fee_bps=1.0):
         dec = trader.evaluate(b1, a1, b2, a2, pos1, pos2)
         if dec is not None:
             pf.on_fill(LEG1, dec.action1, dec.size1, dec.price1)
-            fees += (fee_bps / 1e4) * (dec.price1 / USD) * dec.size1
+            fees += led.charge(dec.price1, dec.size1, False)
             fills += 1
             pf.on_fill(LEG2, dec.action2, dec.size2, dec.price2)
-            fees += (fee_bps / 1e4) * (dec.price2 / USD) * dec.size2
+            fees += led.charge(dec.price2, dec.size2, False)
             fills += 1
         curve.append(pf.equity() - fees)
-    return _metrics("pairs trading", pf, curve, fills, fees)
+    return _metrics("pairs trading", pf, curve, fills, fees, led)
 
 
-def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
+def run_via_registry(name, stream, fee_bps=None, reg_kwargs=None, fees_model=None):
     """Run ANY strategy registered in strategy_registry.FACTORIES (Python-float
     or RTL-backed via RTLAdapter) through the same fill conventions as the
     hand-rolled runners above, so every entry in strategy_registry.AVAILABLE is
@@ -349,6 +384,7 @@ def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
     cost of immediacy). Same sign convention for both taker and maker rows,
     so they can be read on one column.
     """
+    led = _FeeLedger(resolve_fees(fees_model, fee_bps))
     pf = Portfolio()
     book = StrategyBook(enabled=[name], **(reg_kwargs or {}))
     ad = book.adapters[name]
@@ -357,6 +393,14 @@ def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
     spread_capture_usd = 0.0
     sym = "SIM"
     for i in range(len(stream) - 1):
+        if pf.halted:
+            # Portfolio's own daily-loss kill switch tripped (see portfolio.py's
+            # _check_kill, default -$10k) -- stop requesting new decisions rather
+            # than continuing to feed the strategy fresh intents. Previously this
+            # loop ignored pf.halted entirely and kept trading straight through
+            # the kill switch, letting a single bad day run to -$100k+ instead of
+            # stopping at the limit the Portfolio itself computed.
+            break
         bp, bs, ap, asz = stream[i]
         mid = (bp + ap) // 2
         pf.mark_price(sym, mid)
@@ -365,10 +409,10 @@ def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
         nbp, _, nap, _ = stream[i + 1]
         next_mid = (nbp + nap) // 2
 
-        def _book_fill(action, size, price):
+        def _book_fill(action, size, price, passive):
             nonlocal fills, fees, spread_capture_usd
             pf.on_fill(sym, action, size, price)
-            fees += (fee_bps / 1e4) * (price / USD) * size
+            fees += led.charge(price, size, passive)
             fills += 1
             captured = (mid - price) if action == 0 else (price - mid)
             spread_capture_usd += (captured / USD) * size
@@ -378,7 +422,7 @@ def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
             if not intent.price_ticks or not intent.size:
                 continue
             if not intent.passive:
-                _book_fill(intent.action, intent.size, intent.price_ticks)
+                _book_fill(intent.action, intent.size, intent.price_ticks, False)
                 continue
             if intent.action == 0:
                 q_bid_px, q_bid_sz = intent.price_ticks, intent.size
@@ -388,20 +432,20 @@ def run_via_registry(name, stream, fee_bps=1.0, reg_kwargs=None):
         (bid_hit, fb_px, fb_sz), (ask_hit, fa_px, fa_sz) = qsim.step(
             q_bid_px, q_bid_sz, q_ask_px, q_ask_sz, bp, bs, ap, asz)
         if bid_hit:
-            _book_fill(0, fb_sz, fb_px)
+            _book_fill(0, fb_sz, fb_px, True)
         if ask_hit:
-            _book_fill(1, fa_sz, fa_px)
+            _book_fill(1, fa_sz, fa_px, True)
 
         pf.mark_price(sym, next_mid)
         curve.append(pf.equity() - fees)
-    row = _metrics(name, pf, curve, fills, fees)
+    row = _metrics(name, pf, curve, fills, fees, led)
     row["kind"] = ("rtl-" if name in RTL_STRAT_SEL else "") + ad.kind
     row["avg_spread_capture"] = (spread_capture_usd / fills) if fills else 0.0
     return row
 
 
-def run_comparison_all(stream, fee_bps=1.0, half_spread=200, rtl_n=300,
-                       skip_rtl=False):
+def run_comparison_all(stream, fee_bps=None, half_spread=200, rtl_n=300,
+                       skip_rtl=False, fees_model=None):
     """Run EVERY strategy in strategy_registry.AVAILABLE (Python-float and
     RTL-backed) on the same historical stream and return one row per strategy.
     Python-float strategies get the full stream; RTL strategies -- which pay a
@@ -425,7 +469,7 @@ def run_comparison_all(stream, fee_bps=1.0, half_spread=200, rtl_n=300,
                 raise RuntimeError(f"stream too short ({len(sub)} ticks)")
             reg_kwargs = {"half_spread": half_spread}
             row = run_via_registry(name, sub, fee_bps=fee_bps,
-                                   reg_kwargs=reg_kwargs)
+                                   reg_kwargs=reg_kwargs, fees_model=fees_model)
             row["status"] = "ok"
             row["ticks"] = len(sub)
             rows.append(row)
@@ -446,10 +490,12 @@ def write_comparison_reports(rows, json_path, md_path, png_path=None):
     os.makedirs(os.path.dirname(json_path), exist_ok=True)
     with open(json_path, "w") as fh:
         json.dump({"generated_by": "backtest.py:run_comparison_all",
+                   "fee_model": next((r["fee_model"] for r in ok_rows), "unspecified"),
                    "ranked_by_net_pnl": [r["name"] for r in ranked],
                    "strategies": rows}, fh, indent=2)
 
     lines = ["# Backtest strategy comparison", "",
+             f"Fee model: {next((r['fee_model'] for r in ok_rows), 'unspecified')}", "",
              "Ranked by net P&L. `status=unavailable` means the strategy "
              "could not be run (see its `error`) -- not that it lost.", "",
              "| rank | strategy | kind | status | fills | net PnL | fees | "
@@ -510,7 +556,7 @@ def main():
     ap = argparse.ArgumentParser(description="backtest taker vs market maker")
     ap.add_argument("--n", type=int, default=4000, help="quotes per stream")
     ap.add_argument("--seed", type=int, default=None, help="single seed (else sweep)")
-    ap.add_argument("--fee-bps", type=float, default=1.0)
+    add_fee_cli(ap)            # --fee-model nasdaq|bps, --fee-bps, --taker-fee, --maker-rebate
     ap.add_argument("--half-spread", type=int, default=200,
                     help="maker half-spread in ticks (200 = $0.02)")
     ap.add_argument("--real-log", default=None,
@@ -546,6 +592,8 @@ def main():
     ap.add_argument("--pairs-lookback", type=int, default=60)
     ap.add_argument("--pairs-leg-size", type=int, default=100)
     args = ap.parse_args()
+    fm = fees_from_args(args)
+    args.fee_desc = fm.label()
 
     mmcfg = MMConfig(half_spread_ticks=args.half_spread)
 
@@ -575,7 +623,7 @@ def main():
                           entry_z=args.pairs_entry_z, exit_z=args.pairs_exit_z,
                           stop_z=args.pairs_stop_z, leg_size=args.pairs_leg_size)
         row = run_pairs_trading(_to_tick_stream(s1_usd), _to_tick_stream(s2_usd),
-                                cfg, fee_bps=args.fee_bps)
+                                cfg, fees_model=fm)
         _print_table([row])
         return
 
@@ -594,11 +642,11 @@ def main():
         if len(stream) < 3:
             raise SystemExit(f"no quotes parsed from {args.real_history or args.real_log}")
         print(f"=== Backtest on REAL data: {src_name}  "
-              f"({len(stream)} quotes, fee={args.fee_bps}bps, "
+              f"({len(stream)} quotes, fees: {args.fee_desc}, "
               f"maker half-spread={args.half_spread} ticks) ===")
         print(f"  caveat: {caveat}\n")
-        rows = [run_taker(stream, fee_bps=args.fee_bps),
-                run_maker(stream, cfg=mmcfg, fee_bps=args.fee_bps)]
+        rows = [run_taker(stream, fees_model=fm),
+                run_maker(stream, cfg=mmcfg, fees_model=fm)]
         _print_table(rows)
 
         if not args.no_compare_all:
@@ -606,18 +654,18 @@ def main():
         return
 
     seeds = [args.seed] if args.seed is not None else [1, 2, 3, 7, 11]
-    print(f"=== Backtest: taker vs maker  (n={args.n}, fee={args.fee_bps}bps, "
+    print(f"=== Backtest: taker vs maker  (n={args.n}, fees: {args.fee_desc}, "
           f"maker half-spread={args.half_spread} ticks) ===\n")
 
     agg = {"taker (crosses spread)": [], "OFI taker (order-flow)": [],
            "maker (earns spread)": [], "A-S maker (optimal)": [], "OFI-driven maker": []}
     for seed in seeds:
         stream = _stream_ticks(args.n, seed)
-        rows = [run_taker(stream, fee_bps=args.fee_bps),
-                run_ofi(stream, fee_bps=args.fee_bps),
-                run_maker(stream, cfg=mmcfg, fee_bps=args.fee_bps),
-                run_as(stream, fee_bps=args.fee_bps),
-                run_ofi_maker(stream, fee_bps=args.fee_bps)]
+        rows = [run_taker(stream, fees_model=fm),
+                run_ofi(stream, fees_model=fm),
+                run_maker(stream, cfg=mmcfg, fees_model=fm),
+                run_as(stream, fees_model=fm),
+                run_ofi_maker(stream, fees_model=fm)]
         print(f"-- seed {seed} --")
         _print_table(rows)
         print()
@@ -639,7 +687,7 @@ def _run_full_comparison(stream, args):
     strategy_registry.AVAILABLE on `stream` and write the comparison reports."""
     print(f"\n=== Full comparison: every strategy_registry.AVAILABLE strategy "
           f"({len(AVAILABLE)} total{', RTL skipped' if args.no_rtl else ''}) ===")
-    rows = run_comparison_all(stream, fee_bps=args.fee_bps,
+    rows = run_comparison_all(stream, fees_model=fees_from_args(args),
                               half_spread=args.half_spread,
                               rtl_n=args.rtl_n, skip_rtl=args.no_rtl)
     ok_rows = [r for r in rows if r["status"] == "ok"]

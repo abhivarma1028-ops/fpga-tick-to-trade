@@ -107,6 +107,9 @@ module market_maker_top #(
     // latency_counter — measures GO(msg_start) -> quote_valid(decision)
     // ===================================================================
     logic [31:0] lc_rdata;
+    // declared before u_lat uses them: QuestaSim vlog-2388 rejects the implicit
+    // net a port connection creates when the explicit declaration comes later
+    logic lc_arvalid, lc_arready, lc_rvalid;
     latency_counter #(.AXIL_ADDR_W(9)) u_lat (
         .clk(clk), .rst_n(rst_n),
         .msg_start(go), .decision_valid(q_valid),
@@ -157,7 +160,6 @@ module market_maker_top #(
     // Read channel — 0x000-0x1FF from latency_counter, 0x200+ our status
     // ===================================================================
     wire is_lat = (s_araddr < 12'h200);
-    logic lc_arvalid, lc_arready, lc_rvalid;
     assign lc_arvalid = s_arvalid && is_lat;
 
     logic        mm_rvalid;

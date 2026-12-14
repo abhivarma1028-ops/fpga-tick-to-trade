@@ -119,7 +119,13 @@ module strategy_engine #(
     parameter int DM_THIN_MULT      = 2,
     parameter int DM_DEEP_MULT      = 8,
     parameter int DM_SPREAD_SHIFT   = 1,
-    parameter int DM_SIZE_SHIFT     = 2
+    parameter int DM_SIZE_SHIFT     = 2,
+    // Market maker (strat_sel 2), see strategy_market_maker.sv: MM_JOIN 0 =
+    // the micro-price maker; 1 = the whole-cent join / lean / pull maker.
+    parameter bit MM_JOIN        = 1'b0,
+    parameter int MM_LEAN_SHARES = 200,
+    parameter int MM_PULL_NUM    = 3,
+    parameter int MM_PULL_DEN    = 10
 )(
     input  logic               clk,
     input  logic               rst_n,
@@ -205,7 +211,7 @@ module strategy_engine #(
     // of a bid+ask pair -- re-verify with sim/tb_latency_sweep.py's
     // hardware-measured latency (not hand arithmetic alone) after any
     // change here.
-    localparam int MODE_LOCK_CYCLES = 45;
+    localparam int MODE_LOCK_CYCLES = 46;   // 45 + ofi_maker's fix-5 product stage (2026-09-28)
     localparam int LOCK_W           = $clog2(MODE_LOCK_CYCLES + 1);
     logic [LOCK_W-1:0] mode_lock_cnt;
     wire  maker_trigger = book_valid_r && book_update_r && (strat_sel_r >= 3'd2);
@@ -294,7 +300,8 @@ module strategy_engine #(
         .SKEW         (SKEW),
         .QUOTE_SIZE   (QUOTE_SIZE),
         .MAX_POSITION (MAX_POSITION),
-        .DIV_W        (DIV_W)
+        .DIV_W        (DIV_W),
+        .MM_JOIN(MM_JOIN), .MM_LEAN_SHARES(MM_LEAN_SHARES), .MM_PULL_NUM(MM_PULL_NUM), .MM_PULL_DEN(MM_PULL_DEN)
     ) u_mm (
         .clk            (clk),
         .rst_n          (rst_n),

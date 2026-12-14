@@ -11,8 +11,8 @@ add wave $tb/book_valid
 add wave -radix unsigned $tb/best_bid_price $tb/best_ask_price
 add wave -radix unsigned $tb/bid_level_size $tb/ask_level_size
 add wave -divider "Weighted volumes (internal)"
-add wave -radix unsigned $tb/dut/w_bid $tb/dut/w_ask
-add wave $tb/dut/spread_ok $tb/dut/cooldown_cnt
+add wave -radix unsigned $tb/dut/w_bid_r $tb/dut/w_ask_r
+add wave $tb/dut/elig_r $tb/dut/cooldown_cnt
 add wave -divider "Decision out"
 add wave $tb/decision_valid $tb/action
 add wave -radix unsigned $tb/order_price $tb/order_size

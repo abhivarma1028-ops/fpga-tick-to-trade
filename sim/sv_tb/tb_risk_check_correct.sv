@@ -16,9 +16,11 @@
 //      still move `position` exactly as before R4.
 //   2. correct_valid overwrites `position` (and, unless correct_all_syms, the
 //      target symbol's own sub-total) on the cycle after it's asserted.
-//   3. A correction takes priority over a same-cycle accepted order (the
-//      correction is the new ground truth; an in-flight order can simply
-//      re-evaluate against it next cycle).
+//   3. A correction in the same cycle as an accepted order: the order was
+//      already emitted, so its shares land ON TOP of the corrected value
+//      (deep review 2026-09-26 finding 7 -- earlier the correction won and
+//      the order's shares were lost). Same symbol, different symbol (5) and
+//      aggregate-only (6) forms.
 //   4. NSYMBOLS==1 (tick_to_trade_top.sv's configuration) behaves byte-for-
 //      byte as it did before R2/R4 -- in_sym/correct_sym are inert.
 //
@@ -90,25 +92,31 @@ module tb_risk_check_correct;
         end else $display(" accepted BUY moves position       : net_position=%0d -- PASS", net_position);
 
         // ---- 2. correct_valid overwrites the aggregate + target symbol ----
-        correct_valid <= 1'b1; correct_value <= 32'sd777; correct_sym <= 8'd0; correct_all_syms <= 1'b0;
+        // 377, not 777: must stay under the 500-share symbol sub-limit, or case 3's
+        // order is REJECTED and case 3 passes vacuously (it did, until 2026-09-26)
+        correct_valid <= 1'b1; correct_value <= 32'sd377; correct_sym <= 8'd0; correct_all_syms <= 1'b0;
         tick();
         correct_valid <= 1'b0;
         tick();
-        if (net_position !== 32'sd777) begin
-            $display("FAIL: expected net_position=777 after correct_valid, got %0d", net_position);
+        if (net_position !== 32'sd377) begin
+            $display("FAIL: expected net_position=377 after correct_valid, got %0d", net_position);
             errors++;
         end else $display(" correct_valid overwrites position : net_position=%0d -- PASS", net_position);
 
         // ---- 3. Correction takes priority over a same-cycle accepted order ----
         correct_valid <= 1'b1; correct_value <= 32'sd0; correct_sym <= 8'd0; correct_all_syms <= 1'b0;
         in_valid <= 1'b1; in_action <= 1'b0; in_size <= 50; in_price <= 1_000_000; in_sym <= 8'd0; ref_price <= 1_000_000;
+        #1 if (out_valid !== 1'b1) begin
+            $display("FAIL: case 3's order must be ACCEPTED for the test to mean anything");
+            errors++;
+        end
         tick();
         correct_valid <= 1'b0; in_valid <= 1'b0;
         tick();
-        if (net_position !== 32'sd0) begin
-            $display("FAIL: expected correction (0) to win over the same-cycle order, got net_position=%0d", net_position);
+        if (net_position !== 32'sd50) begin
+            $display("FAIL: expected correction (0) + same-cycle BUY 50 = 50, got net_position=%0d", net_position);
             errors++;
-        end else $display(" correction wins over same-cycle order : net_position=%0d -- PASS", net_position);
+        end else $display(" same-cycle order kept on top of correction : net_position=%0d -- PASS", net_position);
 
         // ---- 4. correct_sym targets only that symbol's sub-total; the OTHER
         //      symbol's sub-total (and therefore its own headroom) is untouched. ----
@@ -133,6 +141,33 @@ module tb_risk_check_correct;
             $display("FAIL: expected symbol 1 position=450 (unaffected by a symbol-0 correction), got %0d", net_position);
             errors++;
         end else $display(" correct_sym only touches its symbol : symbol1 position=%0d -- PASS", net_position);
+
+        // ---- 5. Same cycle, DIFFERENT symbols: correct symbol 0 to 100 while a
+        //      symbol-1 BUY 20 is accepted -> sym0 = 100, sym1 = 470, total 570.
+        correct_valid <= 1'b1; correct_value <= 32'sd100; correct_sym <= 8'd0; correct_all_syms <= 1'b0;
+        in_valid <= 1'b1; in_action <= 1'b0; in_size <= 20; in_price <= 1_000_000; in_sym <= 8'd1; ref_price <= 1_000_000;
+        tick();
+        correct_valid <= 1'b0; in_valid <= 1'b0;
+        tick();
+        if (net_position !== 32'sd570 || dut.position_per_sym[0] !== 32'sd100 || dut.position_per_sym[1] !== 32'sd470) begin
+            $display("FAIL: expected total 570 (sym0 100, sym1 470), got %0d (sym0 %0d, sym1 %0d)",
+                     net_position, dut.position_per_sym[0], dut.position_per_sym[1]);
+            errors++;
+        end else $display(" cross-symbol same cycle            : total=%0d sym0=%0d sym1=%0d -- PASS",
+                          net_position, dut.position_per_sym[0], dut.position_per_sym[1]);
+
+        // ---- 6. Aggregate-only correction to 300 with a same-cycle symbol-0
+        //      SELL 30 -> total 270; the order still moves symbol 0 (100 -> 70).
+        correct_valid <= 1'b1; correct_value <= 32'sd300; correct_sym <= 8'd0; correct_all_syms <= 1'b1;
+        in_valid <= 1'b1; in_action <= 1'b1; in_size <= 30; in_price <= 1_000_000; in_sym <= 8'd0; ref_price <= 1_000_000;
+        tick();
+        correct_valid <= 1'b0; correct_all_syms <= 1'b0; in_valid <= 1'b0;
+        tick();
+        if (net_position !== 32'sd270 || dut.position_per_sym[0] !== 32'sd70) begin
+            $display("FAIL: expected total 270 and sym0 70, got %0d / %0d", net_position, dut.position_per_sym[0]);
+            errors++;
+        end else $display(" aggregate correction + same cycle  : total=%0d sym0=%0d -- PASS",
+                          net_position, dut.position_per_sym[0]);
 
         $display("-----------------------------------------------------");
         if (errors == 0) $display(" RESULT  : PASS");

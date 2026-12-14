@@ -1,0 +1,36 @@
+{
+ "id": "H-011",
+ "title": "Trade the most liquid names",
+ "thesis": "Makers lose least in names with deep displayed queues at the touch.",
+ "category": "market-structure",
+ "conditions": "630 symbol-days bucketed by touch depth; then per-symbol persistence check",
+ "retire_if": "pattern absent in a later half",
+ "status": "conditional",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-29",
+   "status": "under_review",
+   "trigger": "Formed: bucketed by queue depth.",
+   "evidence": "-$247/day mean at 200-500 sh depth vs ~-$4/day at 10,000+ sh, across 15+ symbols.",
+   "source": "reports/overnight_provisional_rules_2026-09-29.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "conditional",
+   "trigger": "Liquid subset on unseen days is flat, not profitable.",
+   "evidence": "8 liquid names: join -$528 vs -$469 (flat).",
+   "source": "NASDAQ_DATA/freeze/UNSEEN_REPORT.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-01",
+   "status": "conditional",
+   "trigger": "Choosing symbols by their own past P&L is noise.",
+   "evidence": "Per-symbol P&L TRAIN -> VALID Spearman -0.18; select by market character, not past P&L.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  }
+ ]
+}

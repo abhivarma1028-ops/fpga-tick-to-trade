@@ -60,6 +60,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import RisingEdge
 
 NLEVELS = 4
+ACCEPT_TIMEOUT_S = 120.0     # rtl_runtime connects within its 90 s startup timeout
 # Cycles to collect after driving one book update. Covers the slowest mode
 # (the two divider-based makers, ~66-90 cycles) with margin; the takers and
 # strategy_avellaneda (~2-12 cycles) finish long before this and just leave
@@ -85,19 +86,49 @@ def _socket_thread(sock_path, requests_q, responses_q, stop_evt):
     srv.listen(1)
     srv.settimeout(1.0)
 
-    conn = None
+    # Exit paths so the sim can never outlive its client (it clocks the RTL
+    # nonstop, one full core): the owner process is gone, nobody connected
+    # within ACCEPT_TIMEOUT_S, or the one client disconnected.
+    owner = int(os.environ.get("RTL_ENGINE_OWNER_PID", "0"))
+
+    def owner_alive():
+        if owner <= 0:
+            return True
+        try:
+            os.kill(owner, 0)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return True
+
+    conn, served = None, False
+    waited = 0.0
     try:
         while not stop_evt.is_set():
+            if not owner_alive():
+                break
             if conn is None:
+                if served:                    # the client left: we are done
+                    break
                 try:
                     conn, _ = srv.accept()
-                    conn.settimeout(None)
+                    conn.settimeout(1.0)
+                    served = True
                 except socket.timeout:
+                    waited += 1.0
+                    if waited >= ACCEPT_TIMEOUT_S:
+                        break
                     continue
             buf = b""
             try:
                 while not buf.endswith(b"\n"):
-                    chunk = conn.recv(4096)
+                    try:
+                        chunk = conn.recv(4096)
+                    except socket.timeout:    # idle client: re-check the owner
+                        if not owner_alive():
+                            raise ConnectionError("owner gone")
+                        continue
                     if not chunk:
                         raise ConnectionError("client closed")
                     buf += chunk
@@ -113,6 +144,7 @@ def _socket_thread(sock_path, requests_q, responses_q, stop_evt):
             if req.get("cmd") == "shutdown":
                 stop_evt.set()
     finally:
+        stop_evt.set()                        # also ends the sim loop
         if conn:
             conn.close()
         srv.close()

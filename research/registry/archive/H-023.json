@@ -1,0 +1,28 @@
+{
+ "id": "H-023",
+ "title": "Speed raises the fade maker's P&L",
+ "thesis": "The fade maker makes more money at FPGA latency than at software latency.",
+ "category": "fill-model",
+ "conditions": "same sweep as H-022",
+ "retire_if": "0.3 us beats 500 us on fewer than half the symbols",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed with H-022.",
+   "evidence": "Latency sweep launched.",
+   "source": "research/run_qlat.sh"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Better fills, but more of them at worse quality for the slow loop: totals equal.",
+   "evidence": "0.3 us beats 500 us on 3 of 12 symbols; TSLA ~+$22k and AMZN ~-$23k dominate.",
+   "source": "~/hft_research/qlat/"
+  }
+ ]
+}

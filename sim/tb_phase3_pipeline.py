@@ -21,6 +21,10 @@ later confirm on silicon.
 Run:
     cd sim && REPLAY_N=300 REPLAY_SEED=7 make SIM=questa \
         TOPLEVEL=tick_to_trade_top MODULE=tb_phase3_pipeline
+
+NOTE (2026-09-26 health check): this bench drives ONE byte per beat, so
+tick_to_trade_top must be built with -GBYTES_PER_BEAT=1 (its default is 8
+since the parser was widened); `make legacy-test` does that.
 """
 
 import cocotb

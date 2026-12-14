@@ -1,0 +1,28 @@
+{
+ "id": "H-001",
+ "title": "Order-book imbalance taker",
+ "thesis": "Crossing the spread when level-1 size imbalance is extreme makes money after fees.",
+ "category": "strategy",
+ "conditions": "9 full AAPL days (2019-2021), true L3 book, NASDAQ per-share fees (taker $0.0030, maker rebate $0.0013)",
+ "retire_if": "9-day net < 0 or gross < 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: the RTL strategy_imbalance, tested on real days for the first time.",
+   "evidence": "9 days -$68.0k; pays ~2.1 c/sh to cross, marks out -2.5 c/sh at 1 s.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-27",
+   "status": "retired",
+   "trigger": "Gross P&L negative before fees; the hardware risk limits make it worse.",
+   "evidence": "-$68.0k (exec fill), -$109k with the KR260 risk limits; positive on 1 of 9 days.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  }
+ ]
+}

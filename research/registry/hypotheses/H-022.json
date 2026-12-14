@@ -1,0 +1,28 @@
+{
+ "id": "H-022",
+ "title": "Speed improves fill quality",
+ "thesis": "A faster quote loop gets better-quality passive fills on the exact queue.",
+ "category": "fill-model",
+ "conditions": "fade maker, exact L3 queue sim, 12 symbols x 8 TRAIN+VALID days, latency 0.3-500 us",
+ "retire_if": "markouts not better at lower latency",
+ "status": "active",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed: does the FPGA's speed matter?",
+   "evidence": "Latency sweep launched.",
+   "source": "research/run_qlat.sh"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "active",
+   "trigger": "Fill quality rises clearly with speed.",
+   "evidence": "Share-weighted markout at 10 ms 1.39 c @0.3 us -> 0.60 c @500 us; at 1 s 2.56 c -> 0.75 c.",
+   "source": "~/hft_research/qlat/"
+  }
+ ]
+}

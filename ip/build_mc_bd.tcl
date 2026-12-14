@@ -72,6 +72,15 @@ cell u_dec_ovf   hft:cdc:sync_2ff:1.0
 cell u_risk_ovf  hft:cdc:sync_2ff:1.0
 cell u_cfg       hft:cdc:handshake_mcp:1.0    {CONFIG.WIDTH 32}
 cell u_risk_evt  hft:cdc:handshake_mcp:1.0    {CONFIG.WIDTH 3}
+# rtl_brain's heartbeat / safety_clear: the flat reference (tick_to_trade_mc_top)
+# leaves them at their SystemVerilog port defaults (heartbeat = 1: healthy,
+# safety_clear = 0), but IP Integrator ties an UNCONNECTED input to 0 -- a
+# heartbeat stuck at 0 trips the watchdog ~40 ms after reset and halts trading
+# for good. Found 2026-09-26 by ip/check_bd_script.py; tie them explicitly.
+set XC [lindex [lsort [get_ipdefs -quiet xilinx.com:ip:xlconstant:*]] end]
+if {$XC eq ""} { error "xlconstant not found in the Xilinx catalog" }
+cell u_hb_one    $XC {CONFIG.CONST_WIDTH 1 CONFIG.CONST_VAL 1}
+cell u_clr_zero  $XC {CONFIG.CONST_WIDTH 1 CONFIG.CONST_VAL 0}
 # One reset synchronizer per domain: async assert, synchronous release. Without
 # these every reset endpoint reports [CDC-7] Asynchronous reset unknown CDC
 # circuitry -- 4375 of them plus 441 CDC-1, ~91% of all criticals.
@@ -168,6 +177,8 @@ n  u_core/risk_reject     u_glue/risk_reject_core
 n  u_core/risk_reason     u_risk_evt/src_data
 n  u_glue/risk_evt_valid  u_risk_evt/src_valid
 n  u_risk_evt/src_ready   u_glue/risk_evt_ready
+connect_bd_net [get_bd_pins u_hb_one/dout]   [get_bd_pins u_core/heartbeat]
+connect_bd_net [get_bd_pins u_clr_zero/dout] [get_bd_pins u_core/safety_clear]
 connect_bd_net [get_bd_pins u_risk_evt/dst_valid] [get_bd_ports risk_reject]
 connect_bd_net [get_bd_pins u_risk_evt/dst_data]  [get_bd_ports risk_reason]
 

@@ -57,7 +57,8 @@ class SoftwareStrategy:
 
     def __init__(self, nlevels: int = 4, bid_thresh: int = 15, ask_thresh: int = 15,
                  max_spread_ticks: int = 1000, base_lot: int = 100,
-                 max_lot: int = 250, cooldown_ticks: int = 0):
+                 max_lot: int = 250, cooldown_ticks: int = 0,
+                 fire_once_per_state: bool = True):
         self.N = nlevels
         self.BID_THRESH = bid_thresh
         self.ASK_THRESH = ask_thresh
@@ -67,6 +68,10 @@ class SoftwareStrategy:
         self.COOLDOWN = cooldown_ticks
         self._prev_valid = False
         self._cooldown = 0
+        # FIRE_ONCE_PER_STATE (strategy_imbalance.sv): never a second decision
+        # on the same book state -- deep review 2026-09-26 finding 2.
+        self.FIRE_ONCE = fire_once_per_state
+        self._fired_state = None
 
     # -- helpers (mirror the RTL functions) ---------------------------------
     def _weighted(self, level_sizes: Sequence[int]) -> int:
@@ -118,6 +123,11 @@ class SoftwareStrategy:
         buy_cond = (w_bid * 10 > self.BID_THRESH * w_ask) and (best_ask_price > 0)
         sell_cond = (w_ask * 10 > self.ASK_THRESH * w_bid) and (best_bid_price > 0)
 
+        state = (w_bid, w_ask, best_bid_price, best_ask_price)
+        if (buy_cond or sell_cond) and self.FIRE_ONCE and state == self._fired_state:
+            return None                     # already acted on this exact book state
+        if buy_cond or sell_cond:
+            self._fired_state = state
         if buy_cond:                        # BUY checked first (RTL priority)
             self._cooldown = self.COOLDOWN
             return Decision(action=0, price=best_ask_price,         # lift the ask
@@ -129,6 +139,7 @@ class SoftwareStrategy:
         return None
 
     def reset(self):
-        """Clear the prev_valid gate and cooldown (e.g. after a feed gap)."""
+        """Clear the prev_valid gate, cooldown and fired state (e.g. after a feed gap)."""
         self._prev_valid = False
         self._cooldown = 0
+        self._fired_state = None

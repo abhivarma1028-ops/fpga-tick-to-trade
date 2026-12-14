@@ -1,0 +1,28 @@
+{
+ "id": "H-015",
+ "title": "Inventory cap 100 on the fade maker",
+ "thesis": "Capping the fade maker's position at 100 shares removes its inventory loss.",
+ "category": "risk",
+ "conditions": "out of sample: 6 unseen days (12/2019, 11-12/2025) + 2 holdout days (05/2026); lockbox 12122025 + 06122026 sealed",
+ "retire_if": "unseen net <= 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-30",
+   "status": "under_review",
+   "trigger": "Formed: mp100 +6.3k / +3.5k TRAIN/VALID, inventory ~0.",
+   "evidence": "Pre-registration 3 (U3).",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "retired",
+   "trigger": "Failed on unseen days.",
+   "evidence": "-$2,057 (spread +$6.3k, inventory -$8.8k); the cap halves spread capture without fixing inventory.",
+   "source": "NASDAQ_DATA/pnl/tune/U3_fade1_q100_mp100"
+  }
+ ]
+}

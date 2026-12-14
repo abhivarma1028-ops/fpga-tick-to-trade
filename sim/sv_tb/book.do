@@ -12,7 +12,7 @@ add wave -radix hexadecimal $tb/msg_type
 add wave -radix unsigned $tb/order_ref $tb/shares $tb/price
 add wave $tb/side
 add wave -divider "FSM"
-add wave $tb/dut/state $tb/dut/scan_idx
+add wave $tb/dut/state $tb/dut/scan_addr
 add wave -divider "Top of book"
 add wave $tb/book_valid
 add wave -radix unsigned $tb/best_bid_price $tb/best_bid_size

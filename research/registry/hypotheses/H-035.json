@@ -1,0 +1,36 @@
+{
+ "id": "H-035",
+ "title": "Preloaded order templates (Preload-Trigger-Update-Send)",
+ "thesis": "Pre-building whole order frames in FPGA buffers and patching only price, size and checksums on a trigger cuts decision-to-wire latency versus building the order on the fly.",
+ "category": "hardware",
+ "conditions": "KR260 order path (ouch_encoder + order_session TCP + MAC TX); measure decision-to-/S/ in sim, then SOP-to-SOP on the board",
+ "retire_if": "no measurable cut in decision-to-wire latency, or the template bookkeeping costs more than it saves",
+ "status": "active",
+ "next": "DEFERRED (user: no implementation now). Design note first: template slots per symbol/side, TCP seq/ack + IP/TCP checksum patching.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Exegy/Enyx nxAccess: software preloads orders or templates; hardware triggers a buffer, updates fields, sends.",
+   "evidence": "nxAccess: 389 ns (pattern matcher) / 624 ns (normalized book) tick-to-trade SOP-to-SOP on CME; 16,000+ order buffers in 2 MB of FPGA memory.",
+   "source": "exegy.com/products/nxaccess (+ factsheet 2025-03 nxAccess), nxframework, exegy-nexus factsheet 2026-04"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Sized against our own breakdown: modest but real.",
+   "evidence": "Replaces decision->OUCH (12 ns) + OUCH+TCP->frame (36 ns) with a 2-3 cycle template patch: ~30-40 ns (~10-13%). Needs incremental TCP seq/ack + IP/TCP checksum patching, unique tokens, retransmit buffer kept.",
+   "source": "docs/35_kr260_latency_measured.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-09",
+   "status": "active",
+   "trigger": "Built and verified (TX_TEMPLATE = 1 in the board top): the encoder's precomputed checksum commits the TCP segment at the order's 3rd beat.",
+   "evidence": "OUCH + TCP -> frame start 36 -> 20 ns; T_wire 262.4 -> 249.6 ns, max 313.6 ns; every order byte-exact with TCP/IP checksums checked by the exchange model, incl. Replace/Cancel packets (resting quotes x5), 4 symbols, 10% / 2% loss links, line-rate load.",
+   "source": "docs/41; rtl/ouch_encoder.sv, tcp_engine.sv"
+  }
+ ]
+}

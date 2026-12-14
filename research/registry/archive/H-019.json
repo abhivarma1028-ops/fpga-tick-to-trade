@@ -1,0 +1,28 @@
+{
+ "id": "H-019",
+ "title": "SPY/QQQ beta hedge of inventory",
+ "thesis": "Hedging the fade maker's market-beta exposure with SPY (or QQQ) removes its inventory loss.",
+ "category": "risk",
+ "conditions": "beta from 10 s returns on TRAIN; portfolio hedge, 10-share band, taker fee + half spread per rebalance",
+ "retire_if": "hedged net below unhedged on a later half",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed: spread capture is positive everywhere, inventory P&L is the loss.",
+   "evidence": "Spread positive in every test; inventory the unsolved part.",
+   "source": "research/hedge_study.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Worse on every set: the inventory loss is stock-specific, not market-wide.",
+   "evidence": "TRAIN +29.0k -> +18.7k; VALID +4.2k -> -7.5k; 8 OOS days +16.6k -> +1.1k (cost $13.2k). QQQ the same.",
+   "source": "research/hedge_study.py; ~/hft_research/hedge_*.txt"
+  }
+ ]
+}

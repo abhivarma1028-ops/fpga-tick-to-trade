@@ -1,0 +1,28 @@
+{
+ "id": "H-037",
+ "title": "RX cut-through with late FCS abort",
+ "thesis": "Parsing the feed before the frame's FCS arrives, and discarding the frame's effects if the FCS is bad, cuts ~60-80 ns from the ~100 ns RX store-and-forward stage safely.",
+ "category": "hardware",
+ "conditions": "KR260 feed path: xgmii_mac_rx -> packet_async_fifo (store-and-forward + CDC) -> feed_front64; tb_kr260_latency / load benches",
+ "retire_if": "a bad-FCS frame can change the book or emit an order, or the gain is < 40 ns",
+ "status": "active",
+ "next": "DEFERRED (user: no implementation now). Highest-value latency item: bigger than H-035 + H-036 together.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed while sizing the Exegy ideas against docs/35: the RX FIFO store-and-forward + CDC is the largest remaining stage.",
+   "evidence": "307 ns breakdown: wire->MAC 32, RX FIFO+CDC ~100, headers 48, parse 20, book+strategy+risk 36, decision->OUCH 12, OUCH+TCP 36, TX cut-through 28. H-035 saves ~30-40 ns; H-036 at most ~30 ns (our book is already 36 ns).",
+   "source": "docs/35_kr260_latency_measured.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "active",
+   "trigger": "Built and verified in the complete KR260 architecture (RX_CUT_THROUGH = 1 in the board top).",
+   "evidence": "T_wire 307.2 -> 262.4 ns (MAC -> core 95.2 -> 35.2 ns). Load (200 MHz, trigger last byte -> order): idle 260 -> 196 ns (with templates), line rate 418 -> 331 ns median. Safety: a decision on a frame still arriving waits for its FCS (60 cycles); a corrupted FCS -> decision discarded, 0 orders, rx_cut_bad latched, 675 later frames -> 0 orders. 15/15 KR260 system scenarios + 18 FIFO tests pass.",
+   "source": "docs/41; sim/tb_rx_cut.py; sim/tb_packet_fifo.py; /tmp newfeat suite"
+  }
+ ]
+}

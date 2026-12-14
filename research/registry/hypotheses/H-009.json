@@ -1,0 +1,28 @@
+{
+ "id": "H-009",
+ "title": "Price-scaled quote width",
+ "thesis": "Quoting at least N bps of the price from the mid (not a fixed 2 c) cuts a maker's losses.",
+ "category": "strategy",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; unseen 6 days",
+ "retire_if": "loss not smaller on unseen days",
+ "status": "conditional",
+ "next": "In RTL: docs/37 plan; deferred by the user (2026-10-08). Needs the risk price band to scale too.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-29",
+   "status": "under_review",
+   "trigger": "Formed: fixed-2 c makers lose ~$9.5k on high-priced names.",
+   "evidence": "mk_hs5 cuts ~95% of the loss on both TRAIN and VALID.",
+   "source": "reports/overnight_provisional_rules_2026-09-29.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "conditional",
+   "trigger": "Generalises on unseen days, but only as loss reduction.",
+   "evidence": "Each maker ~98% smaller loss on every unseen day (mm -$36.5k vs -$1.575M); still net negative.",
+   "source": "NASDAQ_DATA/freeze/UNSEEN_REPORT.md"
+  }
+ ]
+}

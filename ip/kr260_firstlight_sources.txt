@@ -1,0 +1,12 @@
+# RTL for the KR260 first-light build (ip/build_kr260.tcl -tclargs firstlight).
+# One list: the build script and ip/ooc_lint.sh both read it.
+rtl/board/kr260_firstlight_top.sv
+rtl/board/firstlight_traffic.sv
+rtl/board/axil_const.sv
+rtl/xgmii_mac_tx.sv
+rtl/xgmii_mac_rx.sv
+rtl/cdc/counter_mirror.sv
+rtl/cdc/handshake_mcp.sv
+rtl/cdc/sync_2ff.sv
+rtl/cdc/reset_sync.sv
+rtl/board/sfp_10g_phy.sv

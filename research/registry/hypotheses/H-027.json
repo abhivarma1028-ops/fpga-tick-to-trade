@@ -1,0 +1,28 @@
+{
+ "id": "H-027",
+ "title": "Hardware daily loss limit matches the exchange",
+ "thesis": "pnl_guard's on-chip P&L equals the P&L computed from the exchange's own executions, to the tick.",
+ "category": "hardware",
+ "conditions": "tb_quote_system.py, resting quotes, $1/share punitive fee, loss limit $500",
+ "retire_if": "any difference in the P&L",
+ "status": "active",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed: the loss limit moved from the host into RTL.",
+   "evidence": "pnl_guard.sv written.",
+   "source": "rtl/pnl_guard.sv"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-08",
+   "status": "active",
+   "trigger": "Matched to the tick; the halt pulled every resting quote.",
+   "evidence": "Chip -$533.84 = exchange -$533.84; trading halted; 0 resting quotes left.",
+   "source": "sim/tb_quote_system.py (QS_LOSS)"
+  }
+ ]
+}

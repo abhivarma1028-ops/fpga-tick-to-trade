@@ -1,0 +1,28 @@
+{
+ "id": "H-012",
+ "title": "High-priced stocks do better",
+ "thesis": "Makers earn more on stocks priced above $500.",
+ "category": "market-structure",
+ "conditions": "$500+ price bucket, TRAIN+VALID",
+ "retire_if": "result driven by one symbol",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-29",
+   "status": "under_review",
+   "trigger": "Formed: +$8,282 in the $500+ bucket.",
+   "evidence": "+$8,282 total in the bucket.",
+   "source": "reports/overnight_provisional_rules_2026-09-29.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-29",
+   "status": "retired",
+   "trigger": "It was one symbol.",
+   "evidence": "GOOGL +$7,373 of it; AMZN in the same range -$802.",
+   "source": "reports/overnight_provisional_rules_2026-09-29.md"
+  }
+ ]
+}

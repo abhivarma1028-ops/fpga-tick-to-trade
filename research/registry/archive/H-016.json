@@ -1,0 +1,28 @@
+{
+ "id": "H-016",
+ "title": "SPY move gate on the fade maker",
+ "thesis": "Not bidding right after SPY fell (or offering after it rose) adds P&L to the fade maker.",
+ "category": "signal",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; lead-lag study (stocks follow SPY for ~1 s)",
+ "retire_if": "TRAIN+VALID total not above the ungated maker",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-30",
+   "status": "under_review",
+   "trigger": "Formed: lead-lag study, SPY leads stocks for ~1 s.",
+   "evidence": "Follow-through is smaller than the half spread, so only usable as a gate.",
+   "source": "host/leadlag_study.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-01",
+   "status": "retired",
+   "trigger": "Shifts P&L between halves, adds nothing.",
+   "evidence": "fq_etf1 +20.5k / +11.5k vs ungated +29.0k / +4.2k: same total.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  }
+ ]
+}

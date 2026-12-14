@@ -1,0 +1,28 @@
+{
+ "id": "H-006",
+ "title": "Micro-price as fair value",
+ "thesis": "Quoting around the Stoikov micro-price instead of the mid gives a maker an edge.",
+ "category": "signal",
+ "conditions": "AAPL, train 3 / held-out 6 days, exact L3 queue simulator",
+ "retire_if": "beats the mid by < 10%",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: micro-price table fitted on training days.",
+   "evidence": "Lookup table of the future mid change by spread x imbalance.",
+   "source": "reports/microprice_maker_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-27",
+   "status": "retired",
+   "trigger": "Too small to matter.",
+   "evidence": "Beats the mid by 0-9%; at most ~0.4 c predicted.",
+   "source": "reports/microprice_maker_2026-09-27.md"
+  }
+ ]
+}

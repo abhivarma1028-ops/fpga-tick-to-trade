@@ -1,0 +1,1110 @@
+{
+  "slices": {
+    "aapl_real_slice.bin": {
+      "characterization": {
+        "n_ticks": 18538,
+        "realized_vol_bps": 10.466991937481165,
+        "net_drift_pct": -1.8220410935642724,
+        "range_pct": 7.5004245202920705,
+        "trendiness": 0.24292506225945207,
+        "first_mid_usd": 294.45,
+        "last_mid_usd": 289.085,
+        "label": "bearish / choppy/sideways",
+        "top_strategy": "ofi",
+        "top_pnl": -827.903099999517
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 537,
+          "fees": 1554.4835029999997,
+          "net_pnl": -12538.853503000177,
+          "pnl_per_fill": -23.349820303538504,
+          "max_dd": 12538.853503000177,
+          "sharpe": -0.0087304529758706,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,984 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -22.73160148975794,
+          "status": "ok",
+          "ticks": 18538
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 772,
+          "fees": 4002.089149999994,
+          "net_pnl": -4120.839150003525,
+          "pnl_per_fill": -5.337874546636691,
+          "max_dd": 249776.6875999996,
+          "sharpe": -6.586388698653547e-05,
+          "final_inv": 12850,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -4.755181347150259,
+          "status": "ok",
+          "ticks": 18538
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 329,
+          "fees": 952.2650709999997,
+          "net_pnl": -11196.155070999956,
+          "pnl_per_fill": -34.03086647720351,
+          "max_dd": 11196.155070999956,
+          "sharpe": -0.010222638770505088,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,244 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -34.785379939209726,
+          "status": "ok",
+          "ticks": 18538
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 108,
+          "fees": 315.4031000000002,
+          "net_pnl": -827.903099999517,
+          "pnl_per_fill": -7.665769444439973,
+          "max_dd": 37949.77219999976,
+          "sharpe": -9.394195282762348e-05,
+          "final_inv": 1500,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -10.023148148148149,
+          "status": "ok",
+          "ticks": 18538
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_01302019.bin": {
+      "characterization": {
+        "n_ticks": 19989,
+        "realized_vol_bps": 2.105891167506216,
+        "net_drift_pct": -0.03379416282642089,
+        "range_pct": 1.5913978494623657,
+        "trendiness": 0.021235521235521235,
+        "first_mid_usd": 162.75,
+        "last_mid_usd": 162.695,
+        "label": "flat / choppy/sideways",
+        "top_strategy": "market_maker",
+        "top_pnl": -7837.780016999974
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 1360,
+          "fees": 2206.665962999997,
+          "net_pnl": -12353.475963000117,
+          "pnl_per_fill": -9.083438208088321,
+          "max_dd": 12364.830665000116,
+          "sharpe": -0.10802740713291865,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,147 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -7.579639705882356,
+          "status": "ok",
+          "ticks": 19989
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 601,
+          "fees": 1977.4670000000012,
+          "net_pnl": -8254.71699999973,
+          "pnl_per_fill": -13.734970049916356,
+          "max_dd": 10685.670149999381,
+          "sharpe": -0.009371773772162556,
+          "final_inv": 15150,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,132 from peak 3,855",
+          "kind": "taker",
+          "avg_spread_capture": -7.14351081530782,
+          "status": "ok",
+          "ticks": 19989
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 811,
+          "fees": 1316.690016999999,
+          "net_pnl": -7837.780016999974,
+          "pnl_per_fill": -9.664340341553604,
+          "max_dd": 7876.028916999973,
+          "sharpe": -0.07354551660836603,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "maker",
+          "avg_spread_capture": -8.798508014796553,
+          "status": "ok",
+          "ticks": 19989
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 197,
+          "fees": 500.24050000000017,
+          "net_pnl": -10452.740499999163,
+          "pnl_per_fill": -53.05959644669626,
+          "max_dd": 11161.756699999767,
+          "sharpe": -0.017569354470153432,
+          "final_inv": 12900,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,528 from peak 576",
+          "kind": "taker",
+          "avg_spread_capture": -15.365482233502538,
+          "status": "ok",
+          "ticks": 19989
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_01302020.bin": {
+      "characterization": {
+        "n_ticks": 18475,
+        "realized_vol_bps": 3.1474841229245647,
+        "net_drift_pct": -0.3218283582089552,
+        "range_pct": 1.166044776119403,
+        "trendiness": 0.27599999999999997,
+        "first_mid_usd": 321.6,
+        "last_mid_usd": 320.565,
+        "label": "bearish / choppy/sideways",
+        "top_strategy": "ofi",
+        "top_pnl": -5286.336900000388
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 626,
+          "fees": 2010.4051149999975,
+          "net_pnl": -12012.615114999919,
+          "pnl_per_fill": -19.189481014376867,
+          "max_dd": 12012.615114999919,
+          "sharpe": -0.016525342463347973,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,002 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -17.33819488817891,
+          "status": "ok",
+          "ticks": 18475
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 312,
+          "fees": 1914.5314500000025,
+          "net_pnl": -7151.5314499964925,
+          "pnl_per_fill": -22.92157516024517,
+          "max_dd": 41196.18494999937,
+          "sharpe": -0.0006339258903617502,
+          "final_inv": 12300,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,523 from peak 5,286",
+          "kind": "taker",
+          "avg_spread_capture": -7.201923076923077,
+          "status": "ok",
+          "ticks": 18475
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 555,
+          "fees": 1781.0748609999996,
+          "net_pnl": -11787.864860999991,
+          "pnl_per_fill": -21.23939614594593,
+          "max_dd": 11831.44186099999,
+          "sharpe": -0.02175333579966456,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,007 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -20.873495495495476,
+          "status": "ok",
+          "ticks": 18475
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 157,
+          "fees": 702.8368999999997,
+          "net_pnl": -5286.336900000388,
+          "pnl_per_fill": -33.670935668792275,
+          "max_dd": 12425.99999999993,
+          "sharpe": -0.0007658499994969042,
+          "final_inv": 2700,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -14.60828025477707,
+          "status": "ok",
+          "ticks": 18475
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_03272019.bin": {
+      "characterization": {
+        "n_ticks": 18056,
+        "realized_vol_bps": 125.76332867232547,
+        "net_drift_pct": 11.931312651995967,
+        "range_pct": 25.53235660478083,
+        "trendiness": 0.46730166105238696,
+        "first_mid_usd": 168.59,
+        "last_mid_usd": 188.705,
+        "label": "bullish / trending",
+        "top_strategy": "ofi",
+        "top_pnl": -800.6954000000344
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 40,
+          "fees": 75.14435499999998,
+          "net_pnl": -10198.614354999901,
+          "pnl_per_fill": -254.96535887499755,
+          "max_dd": 10198.614354999901,
+          "sharpe": -0.03560553092903691,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,123 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -368.59925,
+          "status": "ok",
+          "ticks": 18056
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 417,
+          "fees": 1595.8113999999998,
+          "net_pnl": -4150.811399999469,
+          "pnl_per_fill": -9.953984172660597,
+          "max_dd": 10674.396699998219,
+          "sharpe": -0.0021531931342510776,
+          "final_inv": 21150,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,419 from peak 7,864",
+          "kind": "taker",
+          "avg_spread_capture": -6.132494004796163,
+          "status": "ok",
+          "ticks": 18056
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 39,
+          "fees": 73.40211700000002,
+          "net_pnl": -9224.63211699997,
+          "pnl_per_fill": -236.52902864102487,
+          "max_dd": 9976.356080999965,
+          "sharpe": -0.03638359006618176,
+          "final_inv": 700,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,201 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -346.8648717948718,
+          "status": "ok",
+          "ticks": 18056
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 35,
+          "fees": 107.19540000000005,
+          "net_pnl": -800.6954000000344,
+          "pnl_per_fill": -22.877011428572413,
+          "max_dd": 2831.999999999999,
+          "sharpe": -0.0013849845915796003,
+          "final_inv": 1100,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -21.97142857142857,
+          "status": "ok",
+          "ticks": 18056
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_07132021.bin": {
+      "characterization": {
+        "n_ticks": 19122,
+        "realized_vol_bps": 7.058394265707001,
+        "net_drift_pct": -0.7564766839378239,
+        "range_pct": 9.184801381692573,
+        "trendiness": 0.08236179014667169,
+        "first_mid_usd": 144.75,
+        "last_mid_usd": 143.655,
+        "label": "bearish / choppy/sideways",
+        "top_strategy": "ofi",
+        "top_pnl": 3098.066099998031
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 539,
+          "fees": 777.9828039999995,
+          "net_pnl": -10777.64280400004,
+          "pnl_per_fill": -19.995626723562225,
+          "max_dd": 10777.64280400004,
+          "sharpe": -0.03361478717642312,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,001 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -15.483599257884983,
+          "status": "ok",
+          "ticks": 19122
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 895,
+          "fees": 2666.0362999999993,
+          "net_pnl": -12779.036300000756,
+          "pnl_per_fill": -14.278252849162856,
+          "max_dd": 14397.130450001787,
+          "sharpe": -0.017859709586893046,
+          "final_inv": 30250,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -11,021 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -4.904189944134078,
+          "status": "ok",
+          "ticks": 19122
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 373,
+          "fees": 537.6586479999997,
+          "net_pnl": -9691.618647999985,
+          "pnl_per_fill": -25.98289181769433,
+          "max_dd": 9694.618647999985,
+          "sharpe": -0.026955925822289752,
+          "final_inv": 100,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "maker",
+          "avg_spread_capture": -19.96235924932974,
+          "status": "ok",
+          "ticks": 19122
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 327,
+          "fees": 768.9338999999993,
+          "net_pnl": 3098.066099998031,
+          "pnl_per_fill": 9.474208256874713,
+          "max_dd": 7311.832000000544,
+          "sharpe": 0.001919691842795287,
+          "final_inv": 10000,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -5.515290519877676,
+          "status": "ok",
+          "ticks": 19122
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_07302019.bin": {
+      "characterization": {
+        "n_ticks": 19999,
+        "realized_vol_bps": 5.1134560954111175,
+        "net_drift_pct": 2.7352485807672458,
+        "range_pct": 4.2662996731463965,
+        "trendiness": 0.6411290322580645,
+        "first_mid_usd": 203.455,
+        "last_mid_usd": 209.02,
+        "label": "bullish / trending",
+        "top_strategy": "imbalance",
+        "top_pnl": 2370.1352000009233
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 468,
+          "fees": 975.0507030000002,
+          "net_pnl": -11186.800703000012,
+          "pnl_per_fill": -23.90342030555558,
+          "max_dd": 11186.800703000012,
+          "sharpe": -0.039589912641589176,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,212 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -22.18750000000001,
+          "status": "ok",
+          "ticks": 19999
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 1058,
+          "fees": 4051.8647999999916,
+          "net_pnl": 2370.1352000009233,
+          "pnl_per_fill": 2.2402034026473756,
+          "max_dd": 31152.034150000953,
+          "sharpe": 0.000252000538706067,
+          "final_inv": 40400,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,804 from peak 17,226",
+          "kind": "taker",
+          "avg_spread_capture": -5.265831758034026,
+          "status": "ok",
+          "ticks": 19999
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 355,
+          "fees": 739.9103480000003,
+          "net_pnl": -10789.99034799997,
+          "pnl_per_fill": -30.394339008450622,
+          "max_dd": 10850.946374999978,
+          "sharpe": -0.03863877634573074,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,050 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -28.546704225352133,
+          "status": "ok",
+          "ticks": 19999
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 98,
+          "fees": 348.6945,
+          "net_pnl": 16.305499999946562,
+          "pnl_per_fill": 0.1663826530606792,
+          "max_dd": 18940.499999999964,
+          "sharpe": 4.428344835390611e-06,
+          "final_inv": 2700,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -12.168367346938776,
+          "status": "ok",
+          "ticks": 19999
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_08132021.bin": {
+      "characterization": {
+        "n_ticks": 19994,
+        "realized_vol_bps": 5.161874007586455,
+        "net_drift_pct": 3.962191761710439,
+        "range_pct": 5.085277806843152,
+        "trendiness": 0.7791495198902605,
+        "first_mid_usd": 143.355,
+        "last_mid_usd": 149.035,
+        "label": "bullish / trending",
+        "top_strategy": "ofi",
+        "top_pnl": -646.0542000001294
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 611,
+          "fees": 909.7812669999996,
+          "net_pnl": -9461.97126700002,
+          "pnl_per_fill": -15.486041353518855,
+          "max_dd": 9469.471267000023,
+          "sharpe": -0.028553615441348837,
+          "final_inv": 300,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "maker",
+          "avg_spread_capture": -13.522405891980348,
+          "status": "ok",
+          "ticks": 19994
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 1806,
+          "fees": 5699.252650000016,
+          "net_pnl": -6655.752649995013,
+          "pnl_per_fill": -3.6853558416362198,
+          "max_dd": 23566.74555000275,
+          "sharpe": -0.001390776289691834,
+          "final_inv": 81700,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,235 from peak 10,504",
+          "kind": "taker",
+          "avg_spread_capture": -5.125138427464009,
+          "status": "ok",
+          "ticks": 19994
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 326,
+          "fees": 485.16422499999993,
+          "net_pnl": -7572.8342249999605,
+          "pnl_per_fill": -23.229552837423192,
+          "max_dd": 7572.8342249999605,
+          "sharpe": -0.022877859649349228,
+          "final_inv": 0,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "maker",
+          "avg_spread_capture": -20.601748466257657,
+          "status": "ok",
+          "ticks": 19994
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 91,
+          "fees": 147.55420000000015,
+          "net_pnl": -646.0542000001294,
+          "pnl_per_fill": -7.099496703298126,
+          "max_dd": 5812.190200000136,
+          "sharpe": -0.0007511030864872429,
+          "final_inv": 1700,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -2.17032967032967,
+          "status": "ok",
+          "ticks": 19994
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_08302019.bin": {
+      "characterization": {
+        "n_ticks": 18224,
+        "realized_vol_bps": 17.6878569536173,
+        "net_drift_pct": 11.729986972589264,
+        "range_pct": 13.997819902693218,
+        "trendiness": 0.8379867046533713,
+        "first_mid_usd": 188.065,
+        "last_mid_usd": 210.125,
+        "label": "bullish / trending",
+        "top_strategy": "ofi",
+        "top_pnl": -3261.391300000133
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 200,
+          "fees": 421.7496320000001,
+          "net_pnl": -10423.389631999893,
+          "pnl_per_fill": -52.11694815999947,
+          "max_dd": 10423.389631999893,
+          "sharpe": -0.023905737237334235,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,002 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -52.2182,
+          "status": "ok",
+          "ticks": 18224
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 332,
+          "fees": 1405.6366500000008,
+          "net_pnl": -9582.13664999846,
+          "pnl_per_fill": -28.861857379513435,
+          "max_dd": 12693.512349998397,
+          "sharpe": -0.0014145350776039972,
+          "final_inv": 21100,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,141 from peak 2,070",
+          "kind": "taker",
+          "avg_spread_capture": -6.551957831325301,
+          "status": "ok",
+          "ticks": 18224
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 152,
+          "fees": 320.885164,
+          "net_pnl": -10464.545163999966,
+          "pnl_per_fill": -68.84569186842083,
+          "max_dd": 10464.545163999966,
+          "sharpe": -0.057388184715592906,
+          "final_inv": 800,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,136 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -72.11947368421052,
+          "status": "ok",
+          "ticks": 18224
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 202,
+          "fees": 597.3912999999995,
+          "net_pnl": -3261.391300000133,
+          "pnl_per_fill": -16.145501485149172,
+          "max_dd": 6631.124900000137,
+          "sharpe": -0.0014712750637834934,
+          "final_inv": 600,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -9.165841584158416,
+          "status": "ok",
+          "ticks": 18224
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_10182019.bin": {
+      "characterization": {
+        "n_ticks": 18899,
+        "realized_vol_bps": 12.572844734774343,
+        "net_drift_pct": 12.436289500509684,
+        "range_pct": 15.27595747779234,
+        "trendiness": 0.8141086749285034,
+        "first_mid_usd": 206.01,
+        "last_mid_usd": 231.63,
+        "label": "bullish / trending",
+        "top_strategy": "imbalance",
+        "top_pnl": 45911.510100001
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 332,
+          "fees": 780.3105899999999,
+          "net_pnl": -10806.590589999934,
+          "pnl_per_fill": -32.549971656626305,
+          "max_dd": 10806.590589999934,
+          "sharpe": -0.02370906981020496,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,026 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -30.205662650602413,
+          "status": "ok",
+          "ticks": 18899
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 399,
+          "fees": 1497.9898999999998,
+          "net_pnl": 45911.510100001,
+          "pnl_per_fill": 115.06644135338597,
+          "max_dd": 187420.74999999985,
+          "sharpe": 0.0009372513865562721,
+          "final_inv": 16150,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -3.6679197994987467,
+          "status": "ok",
+          "ticks": 18899
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 221,
+          "fees": 519.1524069999999,
+          "net_pnl": -11172.722406999983,
+          "pnl_per_fill": -50.5553050090497,
+          "max_dd": 11172.722406999983,
+          "sharpe": -0.01606658501476551,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,654 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -53.552352941176444,
+          "status": "ok",
+          "ticks": 18899
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 44,
+          "fees": 243.96859999999987,
+          "net_pnl": -10349.968599999995,
+          "pnl_per_fill": -235.22655909090898,
+          "max_dd": 10349.968599999995,
+          "sharpe": -0.009690043842647364,
+          "final_inv": 2400,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,106 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -50.28409090909091,
+          "status": "ok",
+          "ticks": 18899
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    },
+    "aapl_real_slice_10302019.bin": {
+      "characterization": {
+        "n_ticks": 18761,
+        "realized_vol_bps": 7.308162604521849,
+        "net_drift_pct": 0.6694182632086901,
+        "range_pct": 3.3922667816587606,
+        "trendiness": 0.1973365617433414,
+        "first_mid_usd": 243.495,
+        "last_mid_usd": 245.125,
+        "label": "bullish / choppy/sideways",
+        "top_strategy": "ofi",
+        "top_pnl": -2777.94730000015
+      },
+      "strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 542,
+          "fees": 1326.0160929999993,
+          "net_pnl": -11327.386093000041,
+          "pnl_per_fill": -20.899236333948416,
+          "max_dd": 11327.386093000041,
+          "sharpe": -0.02545428578873623,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,001 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -18.674114391143906,
+          "status": "ok",
+          "ticks": 18761
+        },
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance",
+          "fills": 785,
+          "fees": 3897.4736500000045,
+          "net_pnl": -15105.223649998115,
+          "pnl_per_fill": -19.242323121016707,
+          "max_dd": 17662.394999999953,
+          "sharpe": -0.0035348934288421028,
+          "final_inv": 43550,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -11,208 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -5.875477707006369,
+          "status": "ok",
+          "ticks": 18761
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker",
+          "fills": 355,
+          "fees": 868.8265849999996,
+          "net_pnl": -10936.456585000078,
+          "pnl_per_fill": -30.8069199577467,
+          "max_dd": 10936.456585000078,
+          "sharpe": -0.014769457606970175,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,068 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -29.63839436619714,
+          "status": "ok",
+          "ticks": 18761
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi",
+          "fills": 184,
+          "fees": 546.4473,
+          "net_pnl": -2777.94730000015,
+          "pnl_per_fill": -15.097539673913857,
+          "max_dd": 10143.117100000143,
+          "sharpe": -0.0007253798688936694,
+          "final_inv": 3700,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -7.0896739130434785,
+          "status": "ok",
+          "ticks": 18761
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ]
+    }
+  },
+  "relative_ranking": {
+    "most_volatile": "aapl_real_slice_03272019.bin",
+    "most_bullish": "aapl_real_slice_10182019.bin",
+    "most_bearish": "aapl_real_slice.bin",
+    "most_sideways": "aapl_real_slice_01302019.bin"
+  }
+}

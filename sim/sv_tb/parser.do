@@ -9,7 +9,7 @@ add wave $tb/clk $tb/rst_n
 add wave -divider "AXI-Stream in"
 add wave $tb/s_axis_tvalid $tb/s_axis_tready $tb/s_axis_tlast
 add wave -radix hexadecimal $tb/s_axis_tdata
-add wave $tb/dut/byte_cnt
+add wave $tb/dut/beat_cnt
 add wave -divider "Decoded output"
 add wave $tb/m_valid $tb/m_ready
 add wave -radix hexadecimal $tb/msg_type

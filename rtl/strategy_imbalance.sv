@@ -21,6 +21,20 @@
 // Risk guards:
 //   * SPREAD GUARD  — only trade a normal book (ask > bid) within MAX_SPREAD_TICKS.
 //   * COOLDOWN      — suppress new decisions for COOLDOWN_CYCLES after one fires.
+//   * ONE FIRE PER BOOK STATE (FIRE_ONCE_PER_STATE, default on) — after firing,
+//     do not fire again until the book snapshot (weighted volumes + touch
+//     prices) differs from the one acted on. Without it the cooldown alone
+//     re-fired the SAME order every COOLDOWN_CYCLES on an unchanged book (market
+//     data usually arrives further apart than 8 cycles): on real 2019-10-30
+//     AAPL that emitted "B 100 @ 243.14" twice and kept re-firing until
+//     risk_check's position limit blocked it -- each repeat a real order on a
+//     live venue (deep review 2026-09-26, finding 2). The golden models
+//     (sim/golden/strategy_imbalance.py, host/strategy_sw.py) apply the same
+//     rule. The compare is done in stage 1 and registered, so stage 2 (the
+//     cross-multiply decision path) only gains one AND input. Requires
+//     COOLDOWN_CYCLES >= 1: the latch updates on the fire edge while stage 1
+//     is already comparing the next snapshot against the previous latch, and
+//     the cooldown covers that one cycle.
 //   * LOT SIZING    — order size scales with imbalance strength, capped at MAX_LOT.
 
 module strategy_imbalance #(
@@ -30,7 +44,8 @@ module strategy_imbalance #(
     parameter int MAX_SPREAD_TICKS = 1000,  // max spread in ticks (/10000). 1000 = $0.10
     parameter int COOLDOWN_CYCLES  = 8,     // suppress new decisions for N cycles after a fire
     parameter int BASE_LOT         = 100,
-    parameter int MAX_LOT          = 250
+    parameter int MAX_LOT          = 250,
+    parameter bit FIRE_ONCE_PER_STATE = 1'b1   // 0 = legacy: re-fire after every cooldown
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -84,6 +99,31 @@ module strategy_imbalance #(
     logic [31:0] bid_p_r, ask_p_r;
     logic        elig_r;
 
+    // One fire per book state: the snapshot last fired on, and whether the
+    // snapshot now entering stage 1 is that same state (registered as same_r).
+    if (FIRE_ONCE_PER_STATE && COOLDOWN_CYCLES < 1) begin : g_cooldown_check
+        $error("strategy_imbalance: FIRE_ONCE_PER_STATE needs COOLDOWN_CYCLES >= 1 (see header)");
+    end
+    logic        fired;
+    logic [63:0] f_wbid, f_wask;
+    logic [31:0] f_bp, f_ap;
+    logic        same_r;
+    // The snapshot is committed one cycle after the fire (docs/36 timing fix
+    // 4): p_* copy stage 1 every cycle, fire_d marks that the copy is the
+    // state just fired on, and the next cycle loads f_* from it with a flop
+    // as the enable -- the cross-multiply compare no longer drives the clock
+    // enable of 192 flops. Until then the check reads the pending copy, so
+    // behaviour is unchanged cycle for cycle.
+    logic        fire_d;
+    logic [63:0] p_wbid, p_wask;
+    logic [31:0] p_bp, p_ap;
+    wire  [63:0] e_wbid = fire_d ? p_wbid : f_wbid;
+    wire  [63:0] e_wask = fire_d ? p_wask : f_wask;
+    wire  [31:0] e_bp   = fire_d ? p_bp   : f_bp;
+    wire  [31:0] e_ap   = fire_d ? p_ap   : f_ap;
+    wire  same_c = fired && (w_bid_c == e_wbid) && (w_ask_c == e_wask)
+                         && (best_bid_price == e_bp) && (best_ask_price == e_ap);
+
     // -----------------------------------------------------------------------
     // Stage 2 (combinational) — cross-multiply conditions + lot sizing
     // -----------------------------------------------------------------------
@@ -114,7 +154,7 @@ module strategy_imbalance #(
     end
 
     logic [31:0] cooldown_cnt;          // counts down to 0; 0 = ready to fire
-    wire  ready = elig_r && (cooldown_cnt == '0);
+    wire  ready = elig_r && (cooldown_cnt == '0) && !(FIRE_ONCE_PER_STATE && same_r);
 
     // -----------------------------------------------------------------------
     // Sequential — stage-1 capture and stage-2 decision
@@ -132,6 +172,17 @@ module strategy_imbalance #(
             order_price    <= '0;
             order_size     <= '0;
             cooldown_cnt   <= '0;
+            fired          <= 1'b0;
+            f_wbid         <= '0;
+            f_wask         <= '0;
+            f_bp           <= '0;
+            f_ap           <= '0;
+            same_r         <= 1'b0;
+            fire_d         <= 1'b0;
+            p_wbid         <= '0;
+            p_wask         <= '0;
+            p_bp           <= '0;
+            p_ap           <= '0;
         end else begin
             // ---- Stage 1: latch the weighted volumes + book snapshot ----
             prev_valid <= book_valid;
@@ -140,12 +191,27 @@ module strategy_imbalance #(
             bid_p_r    <= best_bid_price;
             ask_p_r    <= best_ask_price;
             elig_r     <= elig_c;
+            same_r     <= same_c;
 
             // ---- Stage 2: fire the decision from the registered snapshot ----
             decision_valid <= '0;
 
             if (cooldown_cnt != '0)
                 cooldown_cnt <= cooldown_cnt - 1'b1;
+
+            // remember the state acted on (committed to f_* next cycle)
+            p_wbid <= w_bid_r;
+            p_wask <= w_ask_r;
+            p_bp   <= bid_p_r;
+            p_ap   <= ask_p_r;
+            fire_d <= ready && (buy_cond || sell_cond);
+            if (ready && (buy_cond || sell_cond)) fired <= 1'b1;
+            if (fire_d) begin
+                f_wbid <= p_wbid;
+                f_wask <= p_wask;
+                f_bp   <= p_bp;
+                f_ap   <= p_ap;
+            end
 
             if (ready) begin
                 if (buy_cond) begin

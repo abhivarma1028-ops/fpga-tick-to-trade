@@ -23,6 +23,7 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import signal
 import socket
 import subprocess
 import tempfile
@@ -66,12 +67,13 @@ class RTLEngineRuntime:
 
         env = dict(os.environ)
         env["RTL_ENGINE_SOCK"] = path
+        env["RTL_ENGINE_OWNER_PID"] = str(os.getpid())   # sim exits if we die
         cmd = ["make", "sim", "SIM=verilator", "TOPLEVEL=strategy_engine",
               "MODULE=tb_live_rtl_engine", "SIM_BUILD=sim_build_live",
               f"EXTRA_ARGS={_EXTRA_ARGS}"]
         self._proc = subprocess.Popen(cmd, cwd=SIM_DIR, env=env,
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                      text=True)
+                                      text=True, start_new_session=True)
         atexit.register(self.shutdown)
 
         deadline = time.monotonic() + self.startup_timeout
@@ -123,9 +125,7 @@ class RTLEngineRuntime:
                 # The subprocess died or the pipe broke -- force a clean
                 # restart on the NEXT call rather than wedging forever.
                 self._sock = None
-                if self._proc is not None:
-                    self._proc.kill()
-                    self._proc = None
+                self._kill()
                 raise RTLEngineError(f"RTL engine round trip failed: {e}") from e
 
     def query(self, strat_sel: int, bid_p: int, bid_s: int, ask_p: int, ask_s: int,
@@ -158,8 +158,24 @@ class RTLEngineRuntime:
             try:
                 self._proc.wait(timeout=5.0)
             except subprocess.TimeoutExpired:
-                self._proc.kill()
-            self._proc = None
+                pass
+            self._kill()
+
+    def _kill(self):
+        """Kill the whole process group. self._proc is `make`; the Verilator
+        binary is its child, and killing make alone orphaned it -- found
+        2026-09-26 as 9 leaked sims each spinning a core for up to 14 h."""
+        if self._proc is None:
+            return
+        try:
+            os.killpg(self._proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+        try:
+            self._proc.wait(timeout=5.0)
+        except subprocess.TimeoutExpired:
+            pass
+        self._proc = None
 
 
 _runtime: RTLEngineRuntime | None = None

@@ -1,3 +1,8 @@
+> **2026-09-26:** the kit now has 13 IPs. The 5 new ones (`hft_core`, `xgmii_mac_10g`,
+> `axis_packet_fifo`, `axis_pack_8to64`, `axis_unpack_64to8`) make up the 10G system:
+> see `docs/31_10g_system_integration.md` for the architecture, verification and run-book.
+> `ip/stage_ip_sources.sh` / `ip/ooc_lint.sh` / `ip/package_all_ips.tcl` are the up-to-date lists.
+
 # IP kit — everything needed to package the eight IPs by hand
 
 You create the IPs and wire the block design; this is the reference sheet. Every

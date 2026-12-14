@@ -42,7 +42,11 @@ set sources [list \
     [file join $rtl_dir tick_to_trade_top.sv]   \
 ]
 # For the multi-symbol build instead, set top=multi_symbol_top and also add:
-#   multi_symbol_book.sv, multi_symbol_top.sv
+#   symbol_kvs.sv, symbol_kvs_csr.sv, ouch_encoder.sv, decision_output_fifo.sv,
+#   mold_hdr_capture.sv, mold_ab_arbiter.sv, mold_rx.sv, mold_feed.sv,
+#   tcp_frame_tx.sv, tcp_frame_rx.sv, tcp_engine.sv, soup_client.sv, order_session.sv
+#   (step 4: ORDER_TCP=1, with OUCH_DATA_BYTES=1),
+#   multi_symbol_book.sv, multi_symbol_top.sv  (FEED_MOLD=1 for the MoldUDP64 input)
 foreach f $sources {
     if {![file exists $f]} { error "missing source: $f" }
     read_verilog -sv $f

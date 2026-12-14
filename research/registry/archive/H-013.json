@@ -1,0 +1,28 @@
+{
+ "id": "H-013",
+ "title": "Higher rebate tier",
+ "thesis": "At NASDAQ's top maker-rebate tier the join maker becomes profitable.",
+ "category": "market-structure",
+ "conditions": "join maker; rebate 0.30 c/sh instead of 0.13 c/sh",
+ "retire_if": "net < 0 at the top tier on TRAIN+VALID",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: exact queue sim showed ~+$1.1k over 6 days at $0.0030.",
+   "evidence": "+$1.1k on 6 held-out AAPL days (exact queue).",
+   "source": "reports/microprice_maker_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "retired",
+   "trigger": "Not on 63 symbols.",
+   "evidence": "At 0.30 c/sh: -$11.8k TRAIN+VALID, -$38k unseen.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  }
+ ]
+}

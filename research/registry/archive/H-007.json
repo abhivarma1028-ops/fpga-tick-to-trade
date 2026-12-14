@@ -1,0 +1,28 @@
+{
+ "id": "H-007",
+ "title": "GLFT maker on the exact queue",
+ "thesis": "GLFT inventory quotes around the micro-price profit with exact queue-position fills.",
+ "category": "strategy",
+ "conditions": "AAPL, 6 held-out days, exact L3 queue simulator, 5.17 us latency",
+ "retire_if": "held-out net < 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: tuned gamma x pull grid on 3 training days.",
+   "evidence": "Every setting that trades loses on the training days.",
+   "source": "reports/microprice_maker_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-27",
+   "status": "retired",
+   "trigger": "Loses on every held-out day.",
+   "evidence": "-$4,336, 0 of 6 days positive.",
+   "source": "reports/microprice_maker_2026-09-27.md"
+  }
+ ]
+}

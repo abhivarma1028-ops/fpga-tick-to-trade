@@ -24,8 +24,16 @@ run() {
 
 # --- correctness tests (assert / exit-code gated) ---
 run "strategy_sw == golden/RTL equivalence" bash -c "cd sim  && python tb_strategy_sw_equiv.py"
+run "true order book golden (redesign B1): hand + fuzz + independent model" bash -c "cd sim && python tb_order_book_true.py"
 run "HFT decision logic (portfolio + gauntlet)" bash -c "cd host && python tb_hft_logic.py"
 run "market maker quoting"                       bash -c "cd host && python tb_market_maker.py"
+run "symbol table host programming (step 1)"     bash -c "cd host && python tb_symbol_table.py"
+run "OUCH 4.2 golden model vs spec (step 2)"     bash -c "cd host && python tb_ouch.py"
+run "MoldUDP64 golden model (step 3)"           bash -c "cd host && python tb_moldudp64.py"
+run "TCP/IP golden model vs scapy (step 4)"      bash -c "cd host && python tb_tcpip.py"
+run "SoupBinTCP golden model (step 4c)"          bash -c "cd host && python tb_soupbintcp.py"
+run "Alpaca bridge time-in-force: IOC takers / GTC makers" bash -c "cd host && python tb_alpaca_tif.py"
+run "Alpaca submit errors: client_order_id, lookup on ambiguity, reconcile" bash -c "cd host && python tb_alpaca_submit_errors.py"
 
 # --- smoke runs (must complete without error; not pass/fail assertions) ---
 run "phase-2 golden trace (smoke)"    bash -c "cd sim  && python phase2_golden.py 300 1 >/dev/null"

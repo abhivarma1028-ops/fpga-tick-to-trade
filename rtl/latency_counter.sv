@@ -9,6 +9,10 @@
 //   0x000 – 0x0FC  : hist[0] – hist[63]   (read-only, 4 bytes each)
 //   0x100          : last_latency_cycles   (read-only)
 //   0x104          : clear                 (write 1 to reset histogram + last)
+//   0x180 - 0x19C  : aux_rd[0..7]          (read-only, from the instantiating top;
+//                                           aux_rd_hit[i] pulses when one is read)
+//   0x1A0 - 0x1BC  : aux write 0..7        (aux_we[i] pulses with aux_wdata)
+//   (2026-10-08: the core window's spare space, used for the P&L guard)
 
 module latency_counter #(
     parameter HIST_BUCKETS = 64,
@@ -48,7 +52,13 @@ module latency_counter #(
     output logic [31:0]            s_axil_rdata,
     output logic [1:0]             s_axil_rresp,
     output logic                   s_axil_rvalid,
-    input  logic                   s_axil_rready
+    input  logic                   s_axil_rready,
+
+    // aux registers (unused by the counter itself)
+    input  logic [8*32-1:0]        aux_rd = '0,
+    output logic [7:0]             aux_rd_hit,
+    output logic [7:0]             aux_we,
+    output logic [31:0]            aux_wdata
 );
 
     // -----------------------------------------------------------------------
@@ -114,6 +124,10 @@ module latency_counter #(
     logic                meas_valid_q;
     logic [CNT_W-1:0]    delta_q;
     logic [BUCKET_W-1:0] bucket_q;
+    // stage 3 of the histogram (declared before stage 2 uses them)
+    logic                hv3;
+    logic [BUCKET_W-1:0] hb3;
+    logic [CNT_W-1:0]    hr3;
 
     always_ff @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
@@ -136,9 +150,23 @@ module latency_counter #(
         end else if (do_clear) begin
             last_latency_cycles <= '0;
             for (idx = 0; idx < HIST_BUCKETS; idx++) hist[idx] <= '0;
-        end else if (meas_valid_q) begin
-            last_latency_cycles <= delta_q;
-            hist[bucket_q]      <= hist[bucket_q] + 1'b1;
+        end else begin
+            if (meas_valid_q) last_latency_cycles <= delta_q;
+            if (hv3)          hist[hb3]           <= hr3;
+        end
+    end
+
+    // Stage 3 (round 3 timing, 2026-10-23): the bin is read and incremented
+    // into hr3 one cycle, and written the next (was a 64:1 read, a 32-bit add
+    // and the write decode in one cycle). A bin still being written is taken
+    // from hr3. A clear discards the write in flight.
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            hv3 <= 1'b0; hb3 <= '0; hr3 <= '0;
+        end else begin
+            hv3 <= meas_valid_q && !do_clear;
+            hb3 <= bucket_q;
+            hr3 <= ((hv3 && !do_clear && hb3 == bucket_q) ? hr3 : hist[bucket_q]) + 1'b1;
         end
     end
 
@@ -163,8 +191,11 @@ module latency_counter #(
             aw_addr_lat  <= '0;
             s_axil_bvalid <= 1'b0;
             do_clear     <= 1'b0;
+            aux_we       <= '0;
+            aux_wdata    <= '0;
         end else begin
             do_clear <= 1'b0; // default
+            aux_we   <= '0;
 
             // Latch write address
             if (s_axil_awvalid && s_axil_awready) begin
@@ -179,6 +210,10 @@ module latency_counter #(
                 // 0x104 = clear register
                 if (aw_addr_lat == AXIL_ADDR_W'('h104) && s_axil_wdata[0])
                     do_clear <= 1'b1;
+                if ((aw_addr_lat >= AXIL_ADDR_W'('h1A0)) && (aw_addr_lat <= AXIL_ADDR_W'('h1BC))) begin
+                    aux_we[aw_addr_lat[4:2]] <= 1'b1;
+                    aux_wdata <= s_axil_wdata;
+                end
             end
 
             // Clear bvalid once master accepts response
@@ -202,7 +237,9 @@ module latency_counter #(
             ar_addr_lat  <= '0;
             s_axil_rvalid <= 1'b0;
             s_axil_rdata  <= '0;
+            aux_rd_hit   <= '0;
         end else begin
+            aux_rd_hit <= '0;
             // Latch read address
             if (s_axil_arvalid && s_axil_arready) begin
                 ar_active   <= 1'b1;
@@ -220,6 +257,9 @@ module latency_counter #(
                     s_axil_rdata <= hist[ar_addr_lat[7:2]];
                 end else if (ar_addr_lat == AXIL_ADDR_W'('h100)) begin
                     s_axil_rdata <= last_latency_cycles;
+                end else if ((ar_addr_lat >= AXIL_ADDR_W'('h180)) && (ar_addr_lat <= AXIL_ADDR_W'('h19C))) begin
+                    s_axil_rdata <= aux_rd[32*ar_addr_lat[4:2] +: 32];
+                    aux_rd_hit[ar_addr_lat[4:2]] <= 1'b1;
                 end else begin
                     s_axil_rdata <= 32'hDEAD_BEEF; // undefined register
                 end

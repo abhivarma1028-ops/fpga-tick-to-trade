@@ -35,7 +35,8 @@ class StrategyImbalance:
     """Mirror of strategy_imbalance.sv (cooldown excluded — see module docstring)."""
 
     def __init__(self, nlevels=4, bid_thresh=15, ask_thresh=15,
-                 max_spread_ticks=1000, base_lot=100, max_lot=250):
+                 max_spread_ticks=1000, base_lot=100, max_lot=250,
+                 fire_once_per_state=True):
         self.N = nlevels
         self.BID_THRESH = bid_thresh
         self.ASK_THRESH = ask_thresh
@@ -43,6 +44,11 @@ class StrategyImbalance:
         self.BASE_LOT = base_lot
         self.MAX_LOT = max_lot
         self._prev_valid = False
+        # FIRE_ONCE_PER_STATE (strategy_imbalance.sv): no second decision on a
+        # snapshot (weighted volumes + touch prices) identical to the last one
+        # acted on -- deep review 2026-09-26 finding 2.
+        self.FIRE_ONCE = fire_once_per_state
+        self._fired_state = None
 
     def _weighted(self, level_size: list) -> int:
         # weight (N - i) for level i: touch = N, deepest tracked = 1
@@ -75,6 +81,11 @@ class StrategyImbalance:
         buy_cond = (w_bid * 10 > self.BID_THRESH * w_ask) and (snap.best_ask_price > 0)
         sell_cond = (w_ask * 10 > self.ASK_THRESH * w_bid) and (snap.best_bid_price > 0)
 
+        state = (w_bid, w_ask, snap.best_bid_price, snap.best_ask_price)
+        if (buy_cond or sell_cond) and self.FIRE_ONCE and state == self._fired_state:
+            return None                    # already acted on this exact book state
+        if buy_cond or sell_cond:
+            self._fired_state = state
         if buy_cond:                       # BUY checked first (RTL priority)
             return Decision(0, snap.best_ask_price, self._lot(w_bid, w_ask, self.BID_THRESH))
         if sell_cond:
@@ -83,3 +94,4 @@ class StrategyImbalance:
 
     def reset(self):
         self._prev_valid = False
+        self._fired_state = None

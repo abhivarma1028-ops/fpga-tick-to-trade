@@ -10,9 +10,8 @@
 // failing safe.
 //
 // This module is a standalone pre-filter: it never touches strategy_engine.sv
-// or any other existing file. It is NOT instantiated anywhere yet -- see the
-// "Integration (not done yet)" note below for exactly how it's meant to slot
-// in once synthesis work elsewhere is finished and this is ready to wire up.
+// or any other existing file. It IS instantiated in tick_to_trade_top.sv and
+// multi_symbol_top.sv (u_strat_sel_guard / R12) -- see "Integration" below.
 //
 // Behavior:
 //   - strat_sel_safe passes an in-range value (0-5) straight through, and
@@ -25,7 +24,7 @@
 //     two: a full reset would also wipe the trading core's own state, which
 //     recovering from "the host wrote a bad register value" should not do.
 //
-// Integration (not done yet, deliberately deferred -- see project notes):
+// Integration (done: tick_to_trade_top.sv and multi_symbol_top.sv):
 //   Insert between the host-driven strat_sel input and strategy_engine's own
 //   strat_sel port on tick_to_trade_top.sv / multi_symbol_top.sv:
 //     strat_sel_guard u_guard (.clk, .rst_n, .strat_sel_in(strat_sel),

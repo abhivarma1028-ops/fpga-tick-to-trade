@@ -1,0 +1,28 @@
+{
+ "id": "H-030",
+ "title": "Combined stress test of the RTL",
+ "thesis": "The KR260 trading core keeps every order inside its hard limits when a thin opening book, a volatility spike and a position near its limit happen together.",
+ "category": "hardware",
+ "conditions": "multi_symbol_top / hft_system_1port in simulation, synthetic adversarial ITCH plus real AAPL",
+ "retire_if": "any order breaks a hard limit or a halt fails to fire",
+ "status": "active",
+ "next": "Write the combined scenario bench (showcase verification item).",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed: rule 8 'attack the engine before the market does'; each condition is tested alone today, not together.",
+   "evidence": "Existing tests: feed gap, overload, loss limit, fill-vs-replace race, volatility breaker, each separately.",
+   "source": "x.com/RuujSs/status/2105695596116078631 (10 rules, rule 4 / rule 8)"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-12",
+   "status": "active",
+   "trigger": "Combined stress bench built and run (sim/tb_stress_combined.py)",
+   "evidence": "First run FAILED: thin book + $0.80 gaps + buys-only fills -> 400 sh filled vs 250 sh per-symbol limit (net-exposure gate offset by a resting/replaced ask). Fix: risk_check SIDE_EXPOSURE (filled+open buys / filled-open sells, per symbol and aggregate, fills from order_tracker), on with FILL_TRACK. After: max 200 filled, 295 buys rejected POSITION, tracker clean, no exchange violations.",
+   "source": "sim/tb_stress_combined.py; rtl/risk_check.sv"
+  }
+ ]
+}

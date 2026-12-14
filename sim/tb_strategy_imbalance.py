@@ -332,7 +332,10 @@ async def test_crossed_book_blocked(dut):
 
 @cocotb.test()
 async def test_cooldown_enforced(dut):
-    """A persistent imbalance must NOT fire every cycle: gap >= COOLDOWN_CYCLES."""
+    """One fire per book state + cooldown (deep review 2026-09-26, finding 2).
+    A persistent imbalance on an UNCHANGED book fires exactly once -- it used
+    to re-fire the same order every COOLDOWN_CYCLES. When the book changes,
+    the next decision still respects the cooldown gap."""
     cocotb.start_soon(Clock(dut.clk, 5, unit='ns').start())
     await reset(dut)
 
@@ -343,12 +346,26 @@ async def test_cooldown_enforced(dut):
     dec1 = await await_decision(dut)
     assert dec1 is not None, "Expected first BUY decision"
 
-    gap = await cycles_until_decision(dut)
-    assert gap is not None, "Second decision never fired after cooldown"
-    assert gap >= COOLDOWN_CYCLES, \
-        f"Cooldown not enforced: only {gap} cycles between decisions " \
-        f"(expected >= {COOLDOWN_CYCLES})"
-    dut._log.info(f"PASS  cooldown enforced: {gap} cycles between decisions")
+    gap = await cycles_until_decision(dut, max_cycles=10 * COOLDOWN_CYCLES)
+    assert gap is None, f"re-fired on an unchanged book after {gap} cycles (stale-signal repeat)"
+
+    # A new book state (heavier bid) may fire again -- after the cooldown
+    set_book(dut, bid_price=1_499_900, bid_size=300,
+                  ask_price=1_500_100, ask_size=100)
+    gap2 = await cycles_until_decision(dut, max_cycles=10 * COOLDOWN_CYCLES)
+    assert gap2 is not None, "a changed book must be able to fire again"
+    dut._log.info(f"PASS  unchanged book: one decision only; changed book fires again "
+                  f"(after {gap2} cycles)")
+
+    # Back-to-back book changes: the cooldown still bounds the rate
+    await reset(dut)
+    set_book(dut, bid_price=1_499_900, bid_size=200, ask_price=1_500_100, ask_size=100)
+    assert await await_decision(dut) is not None
+    set_book(dut, bid_price=1_499_900, bid_size=250, ask_price=1_500_100, ask_size=100)
+    gap3 = await cycles_until_decision(dut, max_cycles=10 * COOLDOWN_CYCLES)
+    assert gap3 is not None and gap3 >= COOLDOWN_CYCLES, \
+        f"Cooldown not enforced: {gap3} cycles between decisions (expected >= {COOLDOWN_CYCLES})"
+    dut._log.info(f"PASS  cooldown enforced across a book change: {gap3} cycles between decisions")
 
 
 # ---------------------------------------------------------------------------

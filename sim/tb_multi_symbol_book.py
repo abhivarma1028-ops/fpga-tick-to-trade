@@ -27,6 +27,10 @@ async def setup(dut):
     dut.side.value          = 0
     dut.shares.value        = 0
     dut.price.value         = 0
+    dut.sym_cfg_we.value    = 0
+    dut.sym_cfg_slot.value  = 0
+    dut.sym_cfg_key.value   = 0
+    dut.sym_cfg_valid.value = 0
     for _ in range(5):
         await RisingEdge(dut.clk)
     dut.rst_n.value = 1
@@ -50,6 +54,16 @@ async def drive(dut, t, sym, ref, side, shares, price, new_ref=0):
 async def wait_rescan(dut):
     for _ in range(RESCAN_CYCLES):
         await RisingEdge(dut.clk)
+
+
+async def cfg_symbol(dut, slot, locate, valid=True):
+    """Host write into the symbol_kvs table: stock_locate -> book slot."""
+    dut.sym_cfg_we.value    = 1
+    dut.sym_cfg_slot.value  = slot
+    dut.sym_cfg_key.value   = locate
+    dut.sym_cfg_valid.value = int(valid)
+    await RisingEdge(dut.clk)
+    dut.sym_cfg_we.value    = 0
 
 
 def sym_bid(dut, s):
@@ -142,3 +156,73 @@ async def test_rescan_global_stall(dut):
     assert sym_bid(dut, 0) == 900_0000, "sym0 promoted to next bid"
     assert sym_bid(dut, 1) == 2000_0000, "sym1 untouched by sym0 rescan"
     dut._log.info("PASS  rescan global-stall, other symbol intact")
+
+
+# --- build-order step 1: symbol_kvs routing ---------------------------------
+
+@cocotb.test()
+async def test_real_locates_do_not_alias(dut):
+    """stock_locate 5 and 9 both truncate to slot 1 with NSYMBOLS=4 -- the old
+    low-bits routing merged them into ONE book. With the KVS programmed
+    (5 -> slot 0, 9 -> slot 1) each keeps its own book."""
+    await setup(dut)
+    await cfg_symbol(dut, 0, 5)
+    await cfg_symbol(dut, 1, 9)
+    await drive(dut, ADD, 5, ref=1, side=BID, shares=50, price=1000_0000)
+    await drive(dut, ADD, 9, ref=2, side=BID, shares=30, price=2000_0000)
+    assert sym_bid(dut, 0) == 1000_0000, f"locate 5 book: {sym_bid(dut, 0)}"
+    assert sym_bid(dut, 1) == 2000_0000, f"locate 9 book: {sym_bid(dut, 1)}"
+    assert int(dut.active_sym.value) == 1, "active = locate 9's slot"
+    # a better bid on locate 5 must not touch locate 9 (they used to share a book)
+    await drive(dut, ADD, 5, ref=3, side=BID, shares=10, price=2500_0000)
+    assert sym_bid(dut, 0) == 2500_0000
+    assert sym_bid(dut, 1) == 2000_0000, "locate 9 must be unaffected by locate 5"
+    assert int(dut.sym_unmapped_count.value) == 0
+    dut._log.info("PASS  real stock_locate codes 5/9 no longer alias")
+
+
+@cocotb.test()
+async def test_unmapped_symbol_dropped(dut):
+    """A message for a symbol not in the table is accepted and dropped: no
+    book changes, active_sym holds, the drop is pulsed and counted."""
+    await setup(dut)
+    await drive(dut, ADD, 1, ref=1, side=BID, shares=50, price=1000_0000)
+    assert int(dut.active_sym.value) == 1
+    before = [sym_bid(dut, s) for s in range(4)]
+
+    # locate 1233 truncates to slot 1 -- the old routing would have put this
+    # bid INTO locate 1's book and made it the best bid
+    dut.msg_valid.value = 1
+    dut.msg_type.value = ADD
+    dut.stock_locate.value = 1233
+    dut.order_ref.value = 7
+    dut.side.value = BID
+    dut.shares.value = 99
+    dut.price.value = 5000_0000
+    await RisingEdge(dut.clk)
+    dut.msg_valid.value = 0
+    await RisingEdge(dut.clk)
+    assert int(dut.sym_unmapped.value) == 1, "drop must pulse sym_unmapped"
+    await RisingEdge(dut.clk)
+    assert int(dut.sym_unmapped.value) == 0, "sym_unmapped is a 1-cycle pulse"
+
+    assert [sym_bid(dut, s) for s in range(4)] == before, "no book may change"
+    assert int(dut.active_sym.value) == 1, "active_sym must not move on a drop"
+    assert int(dut.sym_unmapped_count.value) == 1
+    assert int(dut.msg_ready.value) == 1, "drop must not stall the feed"
+    dut._log.info("PASS  unmapped symbol dropped + counted, books untouched")
+
+
+@cocotb.test()
+async def test_remap_moves_symbol(dut):
+    """Re-installing a locate in another slot moves it there (keys unique)."""
+    await setup(dut)
+    await cfg_symbol(dut, 0, 777)
+    await drive(dut, ADD, 777, ref=1, side=BID, shares=5, price=1000_0000)
+    assert sym_bid(dut, 0) == 1000_0000
+    await cfg_symbol(dut, 3, 777)       # move 777 -> slot 3
+    await drive(dut, ADD, 777, ref=2, side=BID, shares=5, price=1100_0000)
+    assert sym_bid(dut, 3) == 1100_0000, "new messages go to the new slot"
+    assert sym_bid(dut, 0) == 1000_0000, "old slot keeps its resting orders"
+    assert int(dut.active_sym.value) == 3
+    dut._log.info("PASS  remap moves a symbol to its new slot")

@@ -1,0 +1,27 @@
+{
+ "messages": 459781103,
+ "bytes": 16846638238.783585,
+ "windows": {
+  "10us": {
+   "peak_bytes": 54649.7999999988,
+   "peak_gbps": 43.72,
+   "peak_at": "13.7118h",
+   "windows_over_2gbps": 18636,
+   "nonempty_windows": 319985983
+  },
+  "100us": {
+   "peak_bytes": 54649.7999999988,
+   "peak_gbps": 4.372,
+   "peak_at": "13.7118h",
+   "windows_over_2gbps": 5,
+   "nonempty_windows": 134281219
+  },
+  "1000us": {
+   "peak_bytes": 77385.79999999692,
+   "peak_gbps": 0.619,
+   "peak_at": "11.5892h",
+   "windows_over_2gbps": 0,
+   "nonempty_windows": 28147514
+  }
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "id": "H-002",
+ "title": "Order-flow-imbalance taker",
+ "thesis": "Crossing on the OFI signal earns more than the spread it pays.",
+ "category": "strategy",
+ "conditions": "9 full AAPL days (2019-2021), true L3 book, NASDAQ per-share fees (taker $0.0030, maker rebate $0.0013)",
+ "retire_if": "9-day net < 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: strategy_ofi on real days.",
+   "evidence": "Signal recovers ~0.8 c/sh but costs ~1.7 c/sh to cross.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-28",
+   "status": "retired",
+   "trigger": "Net -$40.1k; the only winning day (10/18/2019, +$12.9k) is one trending day.",
+   "evidence": "9 days -$40,088, positive on 1 of 9.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  }
+ ]
+}

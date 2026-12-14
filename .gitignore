@@ -155,3 +155,13 @@ reports/live.html
 # Per-IP source staging -- a generated VIEW of rtl/, rebuilt by
 # ip/stage_ip_sources.sh. Never edited by hand, so never tracked.
 ip/staging/
+
+# full-day ITCH archives kept by data/fetch_full_day.sh (4 GB each)
+data/raw/
+
+# Verilator / QuestaSim build output in sim_sv/ (rebuilt by the scripts)
+sim_sv/obj_*/
+sim_sv/work*/
+*.gch
+# full-day replay data made from NASDAQ ITCH by sim_sv/gen_fullday.py
+sim_sv/fullday/*.bin

@@ -261,8 +261,8 @@ module multi_symbol_top_sym_tag_sva (
     // constants directly capture (that's what the SYM_DL_DEPTH/MID_DL_DEPTH
     // offsets in the error strings below capture too, kept in lockstep).
     localparam int MM_LAT = 42;   // strategy_market_maker
-    localparam int OM_LAT = 42;   // strategy_ofi_maker
-    localparam int AS_LAT = 10;   // strategy_avellaneda
+    localparam int OM_LAT = 43;   // strategy_ofi_maker (+1 product stage, docs/36 fix 5, 2026-09-28)
+    localparam int AS_LAT = 11;   // strategy_avellaneda (+1 square stage, docs/36 fix 5, 2026-09-28)
     localparam int DM_LAT = 3;    // strategy_depth_maker
 
     a_mm_latency: assert property (@(posedge clk) disable iff (!rst_n)
@@ -271,11 +271,11 @@ module multi_symbol_top_sym_tag_sva (
 
     a_om_latency: assert property (@(posedge clk) disable iff (!rst_n)
         om_trig |=> (!om_qv)[*(OM_LAT-1)] ##1 om_qv)
-        else $error("[SVA multi_symbol_top] ofi_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (44/45) in multi_symbol_top.sv", OM_LAT);
+        else $error("[SVA multi_symbol_top] ofi_maker trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (45/46) in multi_symbol_top.sv", OM_LAT);
 
     a_as_latency: assert property (@(posedge clk) disable iff (!rst_n)
         as_trig |=> (!as_qv)[*(AS_LAT-1)] ##1 as_qv)
-        else $error("[SVA multi_symbol_top] avellaneda trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (12/13) in multi_symbol_top.sv", AS_LAT);
+        else $error("[SVA multi_symbol_top] avellaneda trigger->quote_valid latency != %0d -- update SYM_DL_DEPTH/MID_DL_DEPTH offsets (13/14) in multi_symbol_top.sv", AS_LAT);
 
     a_dm_latency: assert property (@(posedge clk) disable iff (!rst_n)
         dm_trig |=> (!dm_qv)[*(DM_LAT-1)] ##1 dm_qv)

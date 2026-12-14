@@ -1,9 +1,11 @@
 """
 cocotb equivalence: rtl/strategy_ofi_maker.sv == sim/golden/ofi_maker.py
 
-The OFI-driven maker has cross-tick OFI window state AND the 64-stage microprice
-divider, so we feed one quote/cycle continuously and align the registered quote
-outputs to the golden by the fixed pipeline latency (1 + DIV_W + 1 = 66).
+The OFI-driven maker has cross-tick OFI window state AND the DIV_W-stage
+microprice divider, so we feed one quote/cycle continuously and align the
+registered quote outputs to the golden by the fixed pipeline latency
+(1 + 1 + DIV_W + 1: 43 at the current DIV_W=40 since the docs/36 fix-5 product stage; 42 before that; it was 66 before commit 2edc2c5
+cut DIV_W from 64, which left this test searching only 60..71 and failing).
 
 Run: cd sim && make sim SIM=verilator TOPLEVEL=strategy_ofi_maker \
        MODULE=tb_strategy_ofi_maker \
@@ -65,7 +67,7 @@ async def ofi_maker_equivalence(dut):
         await RisingEdge(dut.clk)
         got.append((int(dut.quote_valid.value), int(dut.bid_price.value),
                     int(dut.bid_qty.value), int(dut.ask_price.value), int(dut.ask_qty.value)))
-    for _ in range(70):
+    for _ in range(80):
         await RisingEdge(dut.clk)
         got.append((int(dut.quote_valid.value), int(dut.bid_price.value),
                     int(dut.bid_qty.value), int(dut.ask_price.value), int(dut.ask_qty.value)))
@@ -77,7 +79,7 @@ async def ofi_maker_equivalence(dut):
             if e[0] != gv[0] or (e[0] and e != gv):
                 m += 1
         return m
-    best = min(range(60, 72), key=mism_at)
+    best = min(range(20, 72), key=mism_at)       # covers DIV_W from ~18 to 70
     mism = mism_at(best)
     dut._log.info(f"OFI-maker equivalence: {len(exp)} quotes, pipeline latency={best}, "
                   f"{mism} mismatches")

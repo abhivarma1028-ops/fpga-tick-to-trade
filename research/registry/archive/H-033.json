@@ -1,0 +1,28 @@
+{
+ "id": "H-033",
+ "title": "Aim-in-front inventory lean",
+ "thesis": "Leaning the maker's quotes toward an inventory target set by a slower signal (minutes trend / SPY) beats always leaning toward zero inventory.",
+ "category": "strategy",
+ "conditions": "Fade maker, 63 symbols, TRAIN then VALID; target = k x slow signal, lean 1 c per N shares of (inventory - target)",
+ "retire_if": "no better than the zero-target lean on VALID",
+ "status": "retired",
+ "next": "End-of-project tuning (with H-029 and the ML toxicity score): add --lean-target to pnl_lab.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Garleanu & Pedersen (2013): trade partially toward an aim that leads the moving target; weight signals by their decay.",
+   "evidence": "Our own decay curve explains the takers' failure: fade-state markout +0.84 c @100 ms, +0.48 c @1 s, -0.15 c @10 s, against ~2 c to cross. Low prior: the SPY hedge (H-019) failed.",
+   "source": "Journal of Finance 68(6), 2013, 2309-2340; host/fill_features.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-10",
+   "status": "retired",
+   "trigger": "TRAIN/VALID grid finished: worse than the zero-target lean",
+   "evidence": "504 symbol-days each. lt_p20: TRAIN 22,803 / VALID 629 vs base 28,973 / 4,247; lt_m20: TRAIN 32,317 / VALID -28,118 (3/8 days positive). Neither beats the zero-target lean on VALID, the pre-written retire condition.",
+   "source": "~/hft_research/overnight_1009_report.md"
+  }
+ ]
+}

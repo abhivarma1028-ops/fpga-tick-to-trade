@@ -160,7 +160,44 @@ module strategy_avellaneda #(
     end
 
     // =====================================================================
-    // Stage B: square diff/diffold, maintain running sum + sum-of-squares
+    // Stage A2 (docs/36 timing fix 5): the two squares, registered, so
+    // Stage B is only the accumulate (+1 cycle, AS latency 10 -> 11)
+    // =====================================================================
+    logic                     valid_a2;
+    logic [31:0]              fair_a2;
+    logic signed [31:0]       inv_a2;
+    logic [TLEFT_W-1:0]       tleft_a2;
+    logic signed [DIFF_W-1:0] diff_a2, diffold_a2;
+    logic [SQ_W-1:0]          dsq_a2, doldsq_a2;
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            valid_a2 <= 1'b0; fair_a2 <= '0; inv_a2 <= '0; tleft_a2 <= '0;
+            diff_a2 <= '0; diffold_a2 <= '0; dsq_a2 <= '0; doldsq_a2 <= '0;
+        end else begin
+            valid_a2 <= valid_a;
+            fair_a2  <= fair_a;
+            inv_a2   <= inv_a;
+            tleft_a2 <= tleft_a;
+            if (valid_a) begin
+                // Widen to SQ_W BEFORE multiplying, not after: `diff_a * diff_a`
+                // on its own is a self-determined 24x24 multiply that truncates
+                // to 24 bits regardless of the width the result is later cast
+                // to, silently wrapping any product bigger than 2**24 -- which
+                // a real diff^2 very easily is. Casting each operand up first
+                // makes the multiply itself happen at full width.
+                automatic logic signed [SQ_W-1:0] diff_w    = SQ_W'(diff_a);
+                automatic logic signed [SQ_W-1:0] diffold_w = SQ_W'(diffold_a);
+                diff_a2    <= diff_a;
+                diffold_a2 <= diffold_a;
+                dsq_a2     <= SQ_W'($unsigned(diff_w    * diff_w));
+                doldsq_a2  <= SQ_W'($unsigned(diffold_w * diffold_w));
+            end
+        end
+    end
+
+    // =====================================================================
+    // Stage B: maintain running sum + sum-of-squares
     // =====================================================================
     logic signed [SUM_W-1:0]   sum_r;
     logic        [SUMSQ_W-1:0] sumsq_r;
@@ -175,23 +212,13 @@ module strategy_avellaneda #(
             sum_r <= '0; sumsq_r <= '0;
             valid_b <= 1'b0; fair_b <= '0; inv_b <= '0; tleft_b <= '0;
         end else begin
-            valid_b <= valid_a;
-            fair_b  <= fair_a;
-            inv_b   <= inv_a;
-            tleft_b <= tleft_a;
-            if (valid_a) begin
-                // Widen to SQ_W BEFORE multiplying, not after: `diff_a * diff_a`
-                // on its own is a self-determined 24x24 multiply that truncates
-                // to 24 bits regardless of the width the result is later cast
-                // to, silently wrapping any product bigger than 2**24 -- which
-                // a real diff^2 very easily is. Casting each operand up first
-                // makes the multiply itself happen at full width.
-                automatic logic signed [SQ_W-1:0] diff_w    = SQ_W'(diff_a);
-                automatic logic signed [SQ_W-1:0] diffold_w = SQ_W'(diffold_a);
-                automatic logic [SQ_W-1:0] dsq    = SQ_W'($unsigned(diff_w    * diff_w));
-                automatic logic [SQ_W-1:0] doldsq = SQ_W'($unsigned(diffold_w * diffold_w));
-                sum_r   <= sum_r   + SUM_W'(diff_a) - SUM_W'(diffold_a);
-                sumsq_r <= sumsq_r + SUMSQ_W'(dsq)  - SUMSQ_W'(doldsq);
+            valid_b <= valid_a2;
+            fair_b  <= fair_a2;
+            inv_b   <= inv_a2;
+            tleft_b <= tleft_a2;
+            if (valid_a2) begin
+                sum_r   <= sum_r   + SUM_W'(diff_a2) - SUM_W'(diffold_a2);
+                sumsq_r <= sumsq_r + SUMSQ_W'(dsq_a2) - SUMSQ_W'(doldsq_a2);
             end
         end
     end

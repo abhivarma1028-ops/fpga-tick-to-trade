@@ -34,11 +34,17 @@ R_OK, R_SIZE, R_PRICE, R_POSITION, R_HALT = 0, 1, 2, 3, 4
 class RiskCheck:
     """Faithful mirror of rtl/risk_check.sv."""
 
-    def __init__(self, max_order_size=500, max_position=1000, max_price_band=5000):
+    def __init__(self, max_order_size=500, max_position=1000, max_price_band=5000, side_exposure=False):
         self.MAX_ORDER_SIZE = max_order_size
         self.MAX_POSITION = max_position
         self.MAX_PRICE_BAND = max_price_band
         self.position = 0          # registered net position
+        # SIDE_EXPOSURE (H-030, on in builds with FILL_TRACK + ORDER_TCP): each
+        # side is also checked as if every open order on it fills. Nothing
+        # here fills or releases an order (the exchange model accepts IOC
+        # orders and never cancels them), so long / short only grow.
+        self.side_exposure = side_exposure
+        self.long, self.short = 0, 0
 
     def check(self, action, price, size, ref_price, halt=False):
         """Returns (out_valid, reject_reason). Updates position on accept."""
@@ -49,6 +55,9 @@ class RiskCheck:
         ok_size = size <= self.MAX_ORDER_SIZE
         ok_price = price_dev <= self.MAX_PRICE_BAND
         ok_position = abs(new_position) <= self.MAX_POSITION
+        if self.side_exposure:
+            ok_position = ok_position and (self.short - size >= -self.MAX_POSITION if action
+                                           else self.long + size <= self.MAX_POSITION)
 
         out_valid = (not halt) and ok_size and ok_price and ok_position
 
@@ -60,6 +69,10 @@ class RiskCheck:
 
         if out_valid:
             self.position = new_position      # only accepted orders move it
+            if action:
+                self.short -= size
+            else:
+                self.long += size
         return out_valid, reason
 
 

@@ -57,6 +57,7 @@ module strategy_ofi_maker #(
     // combinational OFI increment vs previous quote
     logic signed [33:0] e_b, e_a, inc_c;
     logic signed [47:0] new_sum;
+    wire  signed [47:0] ofi_base = ofi_sum - taps[0];
     logic signed [47:0] tilt_full;
     logic signed [31:0] tilt_c;
     always_comb begin
@@ -65,9 +66,18 @@ module strategy_ofi_maker #(
         e_a = (best_ask_price <= pap ? $signed({2'b0, ask_size}) : 34'sd0)
             - (best_ask_price >= pap ? $signed({2'b0, pas})       : 34'sd0);
         inc_c   = e_b - e_a;
-        // on the first tick after a (re)start there is no valid increment
-        new_sum = have_prev ? (ofi_sum - taps[0] + inc_c) : ofi_sum;
-        tilt_full = new_sum >>> ALPHA_SHIFT;
+        // on the first tick after a (re)start there is no valid increment.
+        // Round 4 timing: ofi_sum - taps[0] (registers) + e_b - e_a in one
+        // step, not through inc_c (same sum: e_b - e_a fits 34 bits signed)
+        new_sum = have_prev ? (ofi_base + e_b - e_a) : ofi_sum;
+    end
+    // the tilt's shift + clamp run in stage 1, from new_sum registered in
+    // stage 0 (round 3 timing, 2026-10-23: the clamp compares sat behind the
+    // 48-bit OFI sum, -2.30 ns at 250 MHz on the K26); latency unchanged
+    logic signed [47:0] ns0_r;
+    logic [31:0]        inv0_r;
+    always_comb begin
+        tilt_full = ns0_r >>> ALPHA_SHIFT;
         if      (tilt_full >  MAX_TILT) tilt_c = MAX_TILT;
         else if (tilt_full < -MAX_TILT) tilt_c = -MAX_TILT;
         else                            tilt_c = tilt_full[31:0];
@@ -78,6 +88,10 @@ module strategy_ofi_maker #(
     // -----------------------------------------------------------------------
     logic [DIV_W-1:0] num_r, den_r;
     logic             s1_valid;
+    // stage 0 (docs/36 timing fix 5): the two products registered on their
+    // own, summed into num_r the next cycle (+1 cycle, OM latency 42 -> 43)
+    logic [DIV_W-1:0] p1_r, p2_r, den0_r;
+    logic             s0_valid;
     logic [63:0]      pl_r;               // {tilt[31:0], inv[31:0]} -- payload, not divider width
     logic        normal_c;
     integer k;
@@ -86,13 +100,13 @@ module strategy_ofi_maker #(
         if (!rst_n) begin
             pbp<=0; pbs<=0; pap<=0; pas<=0; have_prev<=0; ofi_sum<=0;
             for (k=0;k<OFI_WINDOW;k=k+1) taps[k]<=0;
-            num_r<=0; den_r<=0; s1_valid<=0; pl_r<=0;
+            p1_r<=0; p2_r<=0; den0_r<=0; ns0_r<=0; inv0_r<=0; s0_valid<=0;
         end else begin
             normal_c = book_valid && (best_ask_price > best_bid_price)
                        && ((bid_size + ask_size) != 0);
             if (!normal_c) begin
                 have_prev <= 1'b0;        // matches golden: prev=None on bad book
-                s1_valid  <= 1'b0;
+                s0_valid  <= 1'b0;
             end else begin
                 // advance the OFI window (only shift once we have a previous quote)
                 if (have_prev) begin
@@ -103,11 +117,25 @@ module strategy_ofi_maker #(
                 pbp<=best_bid_price; pbs<=bid_size; pap<=best_ask_price; pas<=ask_size;
                 have_prev<=1'b1;
 
-                num_r <= DIV_W'(best_bid_price)*DIV_W'(ask_size)
-                       + DIV_W'(best_ask_price)*DIV_W'(bid_size);
-                den_r <= DIV_W'(bid_size) + DIV_W'(ask_size);
-                pl_r  <= {tilt_c, inventory};
-                s1_valid <= 1'b1;
+                p1_r   <= DIV_W'(best_bid_price)*DIV_W'(ask_size);
+                p2_r   <= DIV_W'(best_ask_price)*DIV_W'(bid_size);
+                den0_r <= DIV_W'(bid_size) + DIV_W'(ask_size);
+                ns0_r  <= new_sum;
+                inv0_r <= inventory;
+                s0_valid <= 1'b1;
+            end
+        end
+    end
+
+    always_ff @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            num_r<=0; den_r<=0; s1_valid<=0; pl_r<=0;
+        end else begin
+            s1_valid <= s0_valid;
+            if (s0_valid) begin
+                num_r <= p1_r + p2_r;
+                den_r <= den0_r;
+                pl_r  <= {tilt_c, inv0_r};
             end
         end
     end
@@ -139,7 +167,10 @@ module strategy_ofi_maker #(
         centre_c = $signed(micro_d) - 64'(inv_d)*64'(SKEW) + 64'(tilt_d);
         bid_c    = centre_c - HS;
         ask_c    = centre_c + HS;
-        if (ask_c <= bid_c) ask_c = bid_c + 64'sd1;
+        // ask_c - bid_c = 2*HALF_SPREAD exactly (|centre| < 2^62 with these
+        // widths), so the ask <= bid guard is a parameter test (round 4
+        // timing: a 64-bit compare + mux sat on the ask_price path)
+        if (HALF_SPREAD <= 0) ask_c = bid_c + 64'sd1;
 
         bidq_c = QUOTE_SIZE; askq_c = QUOTE_SIZE;
         if (inv_d + QUOTE_SIZE > MAX_POSITION)  bidq_c = 32'd0;

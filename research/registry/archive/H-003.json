@@ -1,0 +1,28 @@
+{
+ "id": "H-003",
+ "title": "Automatic strategy selector",
+ "thesis": "Switching to the recently best strategy beats running any one strategy all day.",
+ "category": "method",
+ "conditions": "10 real AAPL dates, causal (no look-ahead) simulation",
+ "retire_if": "beats the best static strategy on < half the dates",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-08",
+   "status": "under_review",
+   "trigger": "Formed: the live dashboard's auto-selector.",
+   "evidence": "Found to be cosmetic in the shipped code (never gated trades).",
+   "source": "reports/full_regime_analysis.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-08",
+   "status": "retired",
+   "trigger": "A real, causal selector loses to static strategies.",
+   "evidence": "Beats best static on 3/10 dates, the average on 4/10; total -$117.7k vs average static -$81.7k.",
+   "source": "reports/full_regime_analysis.md"
+  }
+ ]
+}

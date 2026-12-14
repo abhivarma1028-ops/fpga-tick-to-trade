@@ -10,13 +10,28 @@ module tick_to_trade_top #(
     parameter int unsigned MIN_ORDER_PRICE_TICKS = 32'd1,
     parameter int unsigned MAX_ORDER_PRICE_TICKS = 32'd100_000_000,
     parameter int unsigned MIN_ORDER_SIZE_SHARES = 32'd1,
-    parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd1_000_000,
+    parameter int unsigned MAX_ORDER_SIZE_SHARES = 32'd999_999,   // OUCH: shares < 1,000,000
+    // R9 hardware order-rate limit (risk_check). Was never enabled (0 =
+    // disabled) in any top -- deep review 2026-09-26 finding 3. Default: at
+    // most 1000 accepted orders per 200M cycles (1 s at 200 MHz).
+    parameter int RISK_RATE_WINDOW_CYCLES    = 200_000_000,
+    parameter int RISK_MAX_ORDERS_PER_WINDOW = 1000,
     // R16: see volatility_breaker.sv
     parameter int VOL_WINDOW_CYCLES  = 1000,
     parameter int VOL_MAX_MOVE_TICKS = 50_000,
     // R1: see the decision-output FIFO below. Must be a power of two
     // (async_fifo.sv's own requirement).
-    parameter int DECISION_FIFO_DEPTH = 16
+    parameter int DECISION_FIFO_DEPTH = 16,
+    // Order-book redesign (docs/30): 0 = order_book_m2 (256-slot table; the
+    // timing-signed-off build), 1 = order_book_v3 (exact book: == the true
+    // order-by-order book on every message of all 9 real AAPL days). With v3,
+    // a book fault (order/level table full, internal cross-check) halts
+    // trading through effective_halt. Default stays 0 until v3 has been
+    // through Vivado timing.
+    parameter bit BOOK_V3 = 1'b0,
+    // With BOOK_V3: 1 = single-cycle /100 in order_book_v3 (one cycle less
+    // tick-to-trade), only if it meets timing -- see order_book_v3.sv.
+    parameter bit BOOK_FAST_DIV = 1'b0
 )(
     input  logic        clk,
     input  logic        rst_n,
@@ -197,29 +212,65 @@ module tick_to_trade_top #(
     // verilator lint_on UNUSEDSIGNAL
     logic [NLEVELS*32-1:0] bid_level_size,  ask_level_size;
 
-    order_book_m2 #(.NLEVELS(NLEVELS)) u_book (
-        .clk             (clk),
-        .rst_n           (rst_n),
-        .msg_valid       (parser_valid),
-        .msg_ready       (book_ready),
-        .msg_type        (msg_type),
-        .order_ref       (order_ref),
-        .new_order_ref   (new_order_ref),
-        .side            (side),
-        .shares          (shares),
-        .price           (price),
-        .best_bid_price  (bbid_p),
-        .best_bid_size   (bbid_s),
-        .best_ask_price  (bask_p),
-        .best_ask_size   (bask_s),
-        .book_valid      (book_valid),
-        .book_update     (book_update),
-        .index_collision (index_collision),
-        .bid_level_price (bid_level_price),
-        .bid_level_size  (bid_level_size),
-        .ask_level_price (ask_level_price),
-        .ask_level_size  (ask_level_size)
-    );
+    // Book fault (v3 only): sticky; feeds effective_halt below.
+    logic book_fault;
+
+    generate if (BOOK_V3) begin : g_book_v3
+        // verilator lint_off PINCONNECTEMPTY
+        order_book_v3 #(.NLEVELS(NLEVELS), .FAST_DIV(BOOK_FAST_DIV)) u_book (
+            .clk             (clk),
+            .rst_n           (rst_n),
+            .msg_valid       (parser_valid),
+            .msg_ready       (book_ready),
+            .msg_type        (msg_type),
+            .order_ref       (order_ref),
+            .new_order_ref   (new_order_ref),
+            .side            (side),
+            .shares          (shares),
+            .price           (price),
+            .best_bid_price  (bbid_p),
+            .best_bid_size   (bbid_s),
+            .best_ask_price  (bask_p),
+            .best_ask_size   (bask_s),
+            .book_valid      (book_valid),
+            .book_update     (book_update),
+            .index_collision (index_collision),
+            .bid_level_price (bid_level_price),
+            .bid_level_size  (bid_level_size),
+            .ask_level_price (ask_level_price),
+            .ask_level_size  (ask_level_size),
+            .book_fault      (book_fault),
+            .order_overflow  (), .level_overflow (), .internal_error (), .incomplete (),
+            .orders_live     (), .far_live (), .unknown_refs (), .init_busy (), .book_idle (),
+        .msg_sym         (1'b0), .active_sym (), .best_bid_price_all (), .best_ask_price_all ()
+        );
+        // verilator lint_on PINCONNECTEMPTY
+    end else begin : g_book_m2
+        assign book_fault = 1'b0;
+        order_book_m2 #(.NLEVELS(NLEVELS)) u_book (
+            .clk             (clk),
+            .rst_n           (rst_n),
+            .msg_valid       (parser_valid),
+            .msg_ready       (book_ready),
+            .msg_type        (msg_type),
+            .order_ref       (order_ref),
+            .new_order_ref   (new_order_ref),
+            .side            (side),
+            .shares          (shares),
+            .price           (price),
+            .best_bid_price  (bbid_p),
+            .best_bid_size   (bbid_s),
+            .best_ask_price  (bask_p),
+            .best_ask_size   (bask_s),
+            .book_valid      (book_valid),
+            .book_update     (book_update),
+            .index_collision (index_collision),
+            .bid_level_price (bid_level_price),
+            .bid_level_size  (bid_level_size),
+            .ask_level_price (ask_level_price),
+            .ask_level_size  (ask_level_size)
+        );
+    end endgenerate
 
     // -----------------------------------------------------------------------
     // Strategy — runtime-selectable (imbalance | OFI), both depth/best fed from
@@ -345,11 +396,12 @@ module tick_to_trade_top #(
         .tripped    (volatility_tripped)
     );
 
-    // Any of the five -- host halt, dead host, an impossible book, an
-    // undefined strat_sel, or an abnormal price move -- blocks every order
+    // Any of the six -- host halt, dead host, an impossible book, an
+    // undefined strat_sel, an abnormal price move, or a v3 book fault
+    // (always 0 with m2) -- blocks every order
     // the same way. See risk_check.sv's own R_HALT reason.
     wire effective_halt = halt || watchdog_tripped || book_crossed
-                         || invalid_strat_sel || volatility_tripped;
+                         || invalid_strat_sel || volatility_tripped || book_fault;
 
     // -----------------------------------------------------------------------
     // R13: reference-independent absolute price/size sanity bounds -- see
@@ -376,7 +428,10 @@ module tick_to_trade_top #(
         .insane_reason (insane_reason)
     );
 
-    risk_check u_risk (
+    risk_check #(
+        .RATE_WINDOW_CYCLES   (RISK_RATE_WINDOW_CYCLES),
+        .MAX_ORDERS_PER_WINDOW(RISK_MAX_ORDERS_PER_WINDOW)
+    ) u_risk (
         .clk          (clk),
         .rst_n        (rst_n),
         .halt         (effective_halt),
@@ -389,6 +444,7 @@ module tick_to_trade_top #(
         .out_action   (risk_action_c),
         .out_price    (risk_price_c),
         .out_size     (risk_size_c),
+        .out_short    (),              // short flag unused here: no OUCH encoder in this top
         .reject_valid (risk_reject_c),
         .reject_reason(risk_reason_c),
         .net_position (net_position)

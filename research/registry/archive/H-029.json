@@ -1,0 +1,28 @@
+{
+ "id": "H-029",
+ "title": "Relative queue limit for the fade maker",
+ "thesis": "Quoting only into a queue below a fraction of the stock's own typical touch depth beats the fixed 100-share limit across stocks.",
+ "category": "strategy",
+ "conditions": "Fade maker on 63 symbols, TRAIN+VALID first; touch depth baseline computed causally (so far today)",
+ "retire_if": "no better than the fixed 100-share limit on VALID",
+ "status": "retired",
+ "next": "End-of-project tuning, with the ML toxicity score: add --max-queue-frac to pnl_lab, grid on TRAIN, check VALID.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed: rule 4 'make every input relative to its own baseline'; the fade maker's queue limit is an absolute 100 shares for every stock.",
+   "evidence": "Earlier study: maker losses depend strongly on touch depth (-$247/day at 200-500 sh vs ~-$4/day at 10,000+ sh).",
+   "source": "x.com/RuujSs/status/2105695596116078631 (10 rules, rule 4 / rule 8)"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "No consistent improvement over the fixed 100-share limit on TRAIN+VALID.",
+   "evidence": "rq025 +$14.1k / +$6.5k, rq05 +$29.9k / +$3.5k, rq1 +$16.0k / -$2.3k vs base +$29.0k / +$4.2k; VALID without top-3 all -$13.0k to -$16.8k (base -$13.3k). The fixed 100 shares already does the job.",
+   "source": "NASDAQ_DATA/pnl/tune/rq025, rq05, rq1 (local caches)"
+  }
+ ]
+}

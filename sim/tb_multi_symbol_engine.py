@@ -222,7 +222,7 @@ async def test_depth_maker_bid_ask_tagged(dut):
 @cocotb.test()
 async def test_avellaneda_bid_ask_tagged(dut):
     """strat_sel=4 (avellaneda): the one maker mode with NO other test
-    exercising its mid_dl/sym_dl tap offsets (12/13) end to end in
+    exercising its mid_dl/sym_dl tap offsets (13/14 since the docs/36 fix-5 stage; 12/13 before) end to end in
     multi_symbol_top -- market_maker and ofi_maker share one tested case
     branch (identical latency, same offsets), depth_maker has its own test,
     but avellaneda's offsets were previously only checked by hand (updated

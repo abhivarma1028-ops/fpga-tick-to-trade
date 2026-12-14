@@ -1,0 +1,20 @@
+{
+ "id": "H-031",
+ "title": "Alarm on unacknowledged orders and cancels",
+ "thesis": "A per-order acknowledgement timeout in order_tracker turns a silently lost Enter, Replace or Cancel into a sticky fault and a halt within a bounded time.",
+ "category": "hardware",
+ "conditions": "order_tracker + OUCH session on the KR260 build; exchange model that drops a chosen reply",
+ "retire_if": "a dropped reply still leaves the tracker believing a stale state with no alarm",
+ "status": "under_review",
+ "next": "Add an age field per open order slot, a CSR timeout, a sticky ack_timeout fault into effective_halt; test with exchange_model dropping one Canceled reply.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed: market makers rank a silently dropped cancel as the worst failure ('our risk screen was wrong for a minute and we didn't know').",
+   "evidence": "order_tracker.sv has no timeout: an order whose reply never arrives stays open forever; only unknown replies are counted (ft_unknown).",
+   "source": "x.com/stx_app/status/2102221680424677486; rtl/order_tracker.sv"
+  }
+ ]
+}

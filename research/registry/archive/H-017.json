@@ -1,0 +1,28 @@
+{
+ "id": "H-017",
+ "title": "Overnight-refined fade maker (r4_r3)",
+ "thesis": "The refined fade maker (min spread 2 c, lean 100, fade 50 ms, SPY gate, open/close only) beats the simple one out of sample.",
+ "category": "strategy",
+ "conditions": "TRAIN+VALID tuning of ~30 variants; HOLDOUT2 05/15 + 05/18/2026",
+ "retire_if": "pre-registered holdout net <= 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-01",
+   "status": "under_review",
+   "trigger": "Formed: best by min(TRAIN, VALID); 7 of 8 days positive; bootstrap P(>0) 0.96.",
+   "evidence": "+$25.2k / +$6.9k.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-02",
+   "status": "retired",
+   "trigger": "Overfit: failed the pre-registered holdout while the simple fade maker passed.",
+   "evidence": "HOLDOUT2 -$1.5k (spread +10.8k, inventory -12.7k) vs +$9.0k for fade1_q100_hold.",
+   "source": "NASDAQ_DATA/pnl/tune/H2_*"
+  }
+ ]
+}

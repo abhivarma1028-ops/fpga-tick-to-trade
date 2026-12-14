@@ -38,6 +38,7 @@ from hft_logic import PreTradeGauntlet, HFTConfig
 from market_maker import MarketMaker, MMConfig
 from strategy_sw import SoftwareStrategy
 from strategy_registry import StrategyBook, AVAILABLE as STRATS_AVAILABLE
+from replay_engine import ReplayEngine
 from crypto_feed import CryptoFeed, TICKS_PER_USD as FEED_TICKS, SIZE_SCALE
 from alpaca_bridge import AlpacaBridge, CryptoRiskConfig, Decision as BrDecision
 from market_quality import MarketResilience, order_to_trade_ratio
@@ -91,6 +92,14 @@ class Controller:
         self.crypto_symbol = "BTC/USD"
         self.trading       = False
         self.strategy_book = StrategyBook(enabled=["market_maker"], half_spread=200)
+        # Historical replay: real NASDAQ AAPL ITCH slices (data/) played back
+        # through every Python-float strategy at once, so the page can show
+        # which one is actually leading (by net P&L) as real historical order
+        # flow plays -- see replay_engine.py's module docstring for why it's
+        # RTL-EXCLUDED (avoids re-leaking Verilator subprocesses in a loop
+        # that now runs indefinitely). Starts idle; the page's "Start Replay"
+        # button (cmd="replay", on=true) arms it.
+        self.replay        = ReplayEngine(ticks_per_step=5, half_spread=200)
         self.bridge        = AlpacaBridge(CryptoRiskConfig(symbol=self.crypto_symbol),
                                           paper=True, dry_run=True)
         self.feed          = CryptoFeed(symbol=self.crypto_symbol,
@@ -127,9 +136,12 @@ class Controller:
             return
         for name, intent in self.strategy_book.on_book(bid_t, bid_s, ask_t, ask_s):
             self.n_intents += 1
+            ad = self.strategy_book.adapters.get(name)
             ok, why = self.bridge.send_decision_sync(
                 BrDecision(action=intent.action, price_ticks=intent.price_ticks,
-                           size=intent.size), rate_key=name)
+                           size=intent.size), rate_key=name,
+                # makers rest a quote (GTC); takers fill now or not at all (IOC)
+                tif="gtc" if (ad is not None and ad.kind == "maker") else "ioc")
             if ok:
                 self.n_routed += 1
             else:
@@ -235,6 +247,10 @@ class Controller:
                 self.portfolio.on_fill(sym, 1, q.ask_size, q.ask_price, lat_ns=lat)
 
     def step(self):
+        # Independent of the equity-sim's own start/stop/pause -- replay has
+        # its own "running" flag, armed separately from the page.
+        with self.lock:
+            self.replay.step()
         if not (self.running and not self.paused):
             return
         with self.lock:
@@ -270,6 +286,10 @@ class Controller:
             elif cmd == "mode":
                 self.mode = "taker" if self.mode == "maker" else "maker"
                 self.event("mode -> %s" % self.mode)
+            elif cmd == "replay":
+                self.replay.running = bool(data.get("on"))
+                self.event("historical replay -> %s" %
+                          ("RUNNING" if self.replay.running else "STOPPED"))
             elif cmd == "feed":
                 # Switch the market-data source at runtime. Going to alpaca needs
                 # credentials; CryptoFeed downgrades to sim on its own if they are
@@ -484,6 +504,7 @@ class Controller:
                 "rows":      self.strategy_book.stats(self.crypto_mark),
                 "totals":    self.strategy_book.totals(self.crypto_mark),
             },
+            "replay": self.replay.state(),
         }
 
 

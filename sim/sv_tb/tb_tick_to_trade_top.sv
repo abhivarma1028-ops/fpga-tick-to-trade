@@ -34,10 +34,13 @@ module tb_tick_to_trade_top;
     logic        s_axil_rvalid,  s_axil_rready;
 
     // ---- DUT ---------------------------------------------------------------
-    tick_to_trade_top dut (
+    // This bench drives ONE byte per beat: build the DUT byte-wide (its
+    // default BYTES_PER_BEAT is 8 since the parser was widened), tkeep = 1.
+    tick_to_trade_top #(.BYTES_PER_BEAT(1)) dut (
         .clk(clk), .rst_n(rst_n),
         .s_axis_tvalid(s_axis_tvalid), .s_axis_tready(s_axis_tready),
         .s_axis_tdata(s_axis_tdata),   .s_axis_tlast(s_axis_tlast),
+        .s_axis_tkeep(1'b1),
         .halt(halt), .risk_reject(risk_reject), .risk_reason(risk_reason),
         .m_axis_tvalid(m_axis_tvalid), .m_axis_tready(m_axis_tready),
         .m_axis_tdata(m_axis_tdata),   .m_axis_tlast(m_axis_tlast),

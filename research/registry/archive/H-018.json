@@ -1,0 +1,28 @@
+{
+ "id": "H-018",
+ "title": "Price improvement inside the spread",
+ "thesis": "Quoting 1 c inside a wide spread (first in a new queue) beats joining.",
+ "category": "strategy",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees",
+ "retire_if": "net < 0 on both halves",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-01",
+   "status": "under_review",
+   "trigger": "Formed: be first in a new queue (imp3, imp5).",
+   "evidence": "Optimistic fill model (ahead = 0).",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-01",
+   "status": "retired",
+   "trigger": "Loses badly even with an optimistic fill model.",
+   "evidence": "-$23k to -$29k on both halves.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "H-025",
+ "title": "Exact queue favours thin-queue fade quoting",
+ "thesis": "With exact queue position the fade maker does better than the ExecFill model says.",
+ "category": "fill-model",
+ "conditions": "253 of 504 out-of-sample symbol-days so far",
+ "retire_if": "exact-queue net below pnl_lab on all 8 OOS days",
+ "status": "active",
+ "next": "Finish the 8-day run.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed: one TSLA day +$22.2k exact vs +$13.3k pnl_lab.",
+   "evidence": "Single day.",
+   "source": "research/fade_qsim.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-08",
+   "status": "active",
+   "trigger": "Holds on the first half of the out-of-sample days.",
+   "evidence": "-$3.5k (1 us) vs -$14.5k (pnl_lab) on the same 253 symbol-days.",
+   "source": "~/hft_research/qfade/"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-09",
+   "status": "active",
+   "trigger": "Confirmed on all 5 full cached out-of-sample days: the fade maker is profitable on the exact queue.",
+   "evidence": "308 symbol-days, 1 us: +$39.4k; without top-3 +$23.1k; 35/63 symbols positive (12/30/2019 excluded, H-034).",
+   "source": "~/hft_research/qfade; research/nossd_report.py"
+  },
+  {
+   "v": 4,
+   "date": "2026-10-10",
+   "status": "active",
+   "trigger": "8-day exact-queue run finished",
+   "evidence": "Fade maker, exact L3 queue, all 8 OOS days (504 symbol-days): 1 us 22,897 vs pnl_lab 16,622 (exact above pnl_lab on 5 of 8 days); 20 us 12,745. Retire condition (below pnl_lab on all 8) not met.",
+   "source": "~/hft_research/overnight_1009_report.md"
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "id": "H-021",
+ "title": "VPIN three-state gate",
+ "thesis": "Pulling or one-siding quotes when VPIN (exact aggressor side) is high reduces adverse selection enough to raise net P&L.",
+ "category": "signal",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; 1-minute volume buckets, 10-bucket window; median VPIN 0.28-0.39, p90 0.42-0.58",
+ "retire_if": "no improvement on VALID",
+ "status": "active",
+ "next": "Grid v_w50h60, v_w45h55, v_h50 (fade maker) and vj_w45h55 (join maker) on TRAIN+VALID.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Ruuj's Glosten-Milgrom article (ACTIVE / WARNING / HALTED).",
+   "evidence": "Added to pnl_lab (--vpin-warn/--vpin-halt); grid running.",
+   "source": "host/pnl_lab.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "TRAIN+VALID grid: the 0.45/0.55 setting beats the base on both halves; pre-registered for the out-of-sample days (pre-registration 5).",
+   "evidence": "v_w45h55 +$32.3k / +$6.4k vs base +$29.0k / +$4.2k; VALID inventory -$3.7k -> +$0.1k; 7/8 days positive (base 5/8); v_w50h60 +$15.6k / +$8.9k; still negative without the top 3 (-$8.8k VALID).",
+   "source": "NASDAQ_DATA/pnl/tune/v_w45h55, v_w50h60; freeze/PREREGISTERED_RULE.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-09",
+   "status": "conditional",
+   "trigger": "PASSED pre-registration 5 on the 8 out-of-sample days (all three clauses); conditional on the exec fill model until checked on the exact queue.",
+   "evidence": "Net +$33,795 vs base +$16,622; without top-3 +$11,081 vs -$7,093; inventory +$5.8k vs -$17.8k; 6/8 days positive (base 4/8); caveat: unseen days on their 3rd look, HOLDOUT2 2nd; 3 settings tried.",
+   "source": "NASDAQ_DATA/pnl/tune/U_vpin_w45h55; freeze/PREREGISTERED_RULE.md"
+  },
+  {
+   "v": 4,
+   "date": "2026-10-09",
+   "status": "conditional",
+   "trigger": "Out-of-sample totals corrected: 12/30/2019 is truncated at ~09:54 (H-034) and excluded.",
+   "evidence": "7 full out-of-sample days: VPIN +$48.1k vs base +$36.8k; 6/7 vs 4/7 days positive. Exact-queue check running (hft-nossd).",
+   "source": "H-034; NASDAQ_DATA/pnl/tune/U_vpin_w45h55"
+  },
+  {
+   "v": 5,
+   "date": "2026-10-09",
+   "status": "conditional",
+   "trigger": "Exact-queue check (1 us) on the 5 full cached out-of-sample days: VPIN beats the base, but by much less than in the exec-fill model.",
+   "evidence": "308 symbol-days: VPIN +$41.1k vs base +$39.4k; without top-3 +$25.4k vs +$23.1k; 38/63 vs 35/63 symbols positive; 16% fewer fills. TRAIN+VALID 12 symbols @2 us: +$19.9k vs -$0.04k, but almost all from 07/13/2021 (+$0.6k vs -$27.0k). HOLDOUT2 not cached; rerun when the SSD returns.",
+   "source": "~/hft_research/qfade_vpin, qlat_vpin; research/nossd_report.py"
+  },
+  {
+   "v": 6,
+   "date": "2026-10-10",
+   "status": "active",
+   "trigger": "Pre-registration 5 passed AND the exact-queue rerun agrees",
+   "evidence": "pnl_lab, 8 OOS days, 504 symbol-days: net 33,795 vs base 16,622, ex-top-3 11,081 vs -7,093 (PASS). Exact L3 queue, 1 us, 7 full OOS days (truncated 12302019 excluded), 441 symbol-days: 43,917 vs 38,691, ex-top-3 26,464 vs 23,328, 1 s markout 0.36 vs 0.52 c/sh, 17% fewer fills. Exact queue, 12 symbols x TRAIN+VALID, 2 us: 19,858 vs -39.",
+   "source": "~/hft_research/overnight_1009_report.md; exact_queue_report.md"
+  },
+  {
+   "v": 7,
+   "date": "2026-10-12",
+   "status": "active",
+   "trigger": "One-knob tests on top of v_w45h55 (TRAIN+VALID, 504 symbol-days, 2026-10-12 night); none promoted",
+   "evidence": "Base +32,266 / +6,437. x_mp300 (max position 300) +16,402 / +6; x_flat15 (flatten 15 min before close) +33,598 / +2,108; x_no5 (no new quotes in the first 5 min) +26,576 / +14,293; x_mv3 +21,626 / +5,686. None beats the base on BOTH halves, so no OOS run. Most of every net is inventory P&L (base TRAIN: spread 10,529, inventory 21,526): the result leans on market direction more than on spread capture.",
+   "source": "~/hft_research/night_1012_pnl.log; NASDAQ_DATA/pnl/tune/x_*"
+  }
+ ]
+}

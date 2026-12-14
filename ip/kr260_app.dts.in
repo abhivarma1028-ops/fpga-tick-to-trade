@@ -1,0 +1,26 @@
+// Device-tree overlay for a KR260 PL app (build_kr260.tcl fills in @APP@).
+// Modelled on AMD's k26-starter-kits overlay: firmware name + the four PL
+// resets, plus clocking0 so Linux enables pl_clk0 at 100 MHz (on Ubuntu 24.04
+// the fabric clock is otherwise left unused: pl0_ref enable count 0, checked
+// on the board 2026-10-04). All registers are reached through /dev/mem, so no
+// device nodes are needed.
+/dts-v1/;
+/plugin/;
+
+&fpga_full {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    firmware-name = "@APP@.bit.bin";
+    resets = <&zynqmp_reset 116>, <&zynqmp_reset 117>, <&zynqmp_reset 118>, <&zynqmp_reset 119>;
+};
+
+&amba {
+    clocking0: clocking0 {
+        compatible = "xlnx,fclk";
+        clocks = <&zynqmp_clk 71>;
+        clock-output-names = "fabric_clk";
+        #clock-cells = <0>;
+        assigned-clocks = <&zynqmp_clk 71>;
+        assigned-clock-rates = <100000000>;
+    };
+};

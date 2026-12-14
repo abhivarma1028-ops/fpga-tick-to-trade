@@ -1,0 +1,28 @@
+{
+ "id": "H-032",
+ "title": "Count every trial, deflate the result",
+ "thesis": "Reporting each strategy's out-of-sample result next to the number of variants tried (and a deflated Sharpe) changes which candidates look real.",
+ "category": "method",
+ "conditions": "the registry's strategy records and the ~40 fade-maker variants tried on TRAIN+VALID",
+ "retire_if": "deflation leaves every conclusion unchanged",
+ "status": "under_review",
+ "next": "Record trial counts per family in the registry; compute the Deflated Sharpe Ratio (Bailey & Lopez de Prado) for the fade maker and the VPIN variant.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed: without the trial count the anti-overfitting toolkit (Deflated Sharpe) loses a required input.",
+   "evidence": "Our own history: r4_r3 was best of ~35 variants on TRAIN+VALID (bootstrap P 0.96) and failed the holdout.",
+   "source": "x.com/NOX_Ventures/status/2091814557719380274; freeze/PREREGISTERED_RULE.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-12",
+   "status": "under_review",
+   "trigger": "Trial count: 4 more variants of the v_w45h55 family on 2026-10-12",
+   "evidence": "x_mv3, x_mp300, x_flat15, x_no5 -- each tested once on TRAIN+VALID, none promoted; the family now has these 4 extra trials to count in any Deflated Sharpe.",
+   "source": "~/hft_research/night_1012_pnl.log"
+  }
+ ]
+}

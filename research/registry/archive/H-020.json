@@ -1,0 +1,28 @@
+{
+ "id": "H-020",
+ "title": "Multi-level OFI gate",
+ "thesis": "Not quoting against multi-level order-flow imbalance (own stock or SPY) improves the fade maker.",
+ "category": "signal",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; 4 levels, 100 ms window",
+ "retire_if": "no improvement on VALID",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed from Cont-Kukanov-Stoikov / Xu-Cont et al.",
+   "evidence": "Grid o_self1/2, o_etf025/05/1 added to pnl_lab (--ofi-gate).",
+   "source": "host/pnl_lab.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Own-stock OFI fights the fade signal; SPY OFI equals the base.",
+   "evidence": "o_self1 -11.3k/-5.2k, o_self2 +16.8k/-6.7k, o_etf025 +27.8k/+4.0k, o_etf05 +32.0k/+2.9k vs base +29.0k/+4.2k; all negative without the top 3 on VALID.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  }
+ ]
+}

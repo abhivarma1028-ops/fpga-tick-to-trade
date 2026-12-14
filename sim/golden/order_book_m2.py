@@ -4,8 +4,12 @@ Order Book Golden Model — M2 (BRAM + RESCAN faithful)
 Mirrors rtl/order_book_m2.sv *exactly*, including the behaviours real ITCH data
 exercises that the M1 model (order_book.py) ignores:
 
-  * 256-slot DIRECT-MAPPED table addressed by order_ref[7:0]. Order refs alias
-    mod 256 — a later Add to a colliding slot overwrites the earlier order, and
+  * 256-slot DIRECT-MAPPED table addressed by the RTL's fold_hash: the 64-bit
+    order_ref XOR-folded in ADDR_W-bit chunks (this model used ref[7:0] until
+    2026-09-26 -- identical for refs < 256, i.e. every synthetic test, but not
+    for real NASDAQ refs, so on real data it did not predict the RTL: 10 vs 4
+    decisions on 1,500 AAPL messages). Refs alias through the hash
+    — a later Add to a colliding slot overwrites the earlier order, and
     a Cancel/Delete only applies if the slot still holds that exact ref
     (lk_match = entry_valid[idx] && entries[idx].ref == ref).
   * NLEVELS-deep (default 4) sorted level cache per side; same-price orders are
@@ -121,9 +125,19 @@ class OrderBookM2:
             return (self.bid.cnt != self.N) or (e.price >= self.bid.worst_price())
 
     # -- message application -------------------------------------------------
+    def _idx(self, ref: int) -> int:
+        """rtl/order_book_m2.sv fold_hash: XOR of ADDR_W-bit chunks of the ref."""
+        aw = self.MASK.bit_length()
+        if aw >= 64 or aw == 0:                  # unlimited (no-alias) subclasses
+            return ref & self.MASK
+        h = 0
+        for i in range(0, 64, aw):
+            h ^= (ref >> i) & self.MASK
+        return h
+
     def apply(self, msg: ParsedMsg):
         mt = msg.msg_type
-        idx = msg.order_ref & self.MASK
+        idx = self._idx(msg.order_ref)
 
         if mt in (MsgType.ADD, MsgType.ADD_MPID):
             self.entries[idx] = _Entry(msg.order_ref, msg.side, msg.price, msg.shares)
@@ -158,7 +172,7 @@ class OrderBookM2:
         elif is_delete:
             self.entry_valid[idx] = False
         elif is_repl:
-            nidx = msg.new_order_ref & self.MASK
+            nidx = self._idx(msg.new_order_ref)
             self.entry_valid[idx] = False
             self.entries[nidx] = _Entry(msg.new_order_ref, orig.side, msg.price, msg.shares)
             self.entry_valid[nidx] = True

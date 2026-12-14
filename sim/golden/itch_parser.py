@@ -128,6 +128,22 @@ def parse_message(raw: bytes) -> ParsedMsg | None:
         return ParsedMsg(msg_type, ts, 0, 0, shares, price, 0, cross_type)
 
 
+def iter_stream(data: bytes):
+    """parse_stream as a generator: one ParsedMsg at a time, so a whole day's
+    messages never sit in memory at once (the 2025 SPY/QQQ days are tens of
+    millions of messages)."""
+    offset = 0
+    while offset + 2 <= len(data):
+        length = int.from_bytes(data[offset:offset+2], 'big')
+        offset += 2
+        if offset + length > len(data):
+            break
+        msg = parse_message(data[offset:offset+length])
+        offset += length
+        if msg is not None:
+            yield msg
+
+
 def parse_stream(data: bytes) -> list[ParsedMsg]:
     """Parse a byte stream of framed ITCH messages (2-byte big-endian length prefix each)."""
     results = []

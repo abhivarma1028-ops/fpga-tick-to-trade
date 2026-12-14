@@ -10,6 +10,10 @@ ingress/egress shim are correct end-to-end, no Shell required.
 Run:
     cd sim && REPLAY_N=120 REPLAY_SEED=7 make SIM=questa \
         TOPLEVEL=cl_tick_to_trade_core MODULE=tb_cl_csr
+
+NOTE (2026-09-26 health check): cl_tick_to_trade_core pushes ONE byte per
+beat, so it only works built with -GBYTES_PER_BEAT=1 (its default of 8 is a
+latent bug in the retired F1 wrapper); `make legacy-test` does that.
 """
 
 import cocotb

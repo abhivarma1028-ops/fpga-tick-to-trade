@@ -1,0 +1,28 @@
+{
+ "id": "H-028",
+ "title": "Four symbols fit the K26",
+ "thesis": "The KR260 build with NSYMBOLS = 4 fits the K26's BRAM and meets 250 MHz.",
+ "category": "hardware",
+ "conditions": "xck26-sfvc784-2LV-c, 144 BRAM36 / 64 URAM; estimates only until Vivado runs",
+ "retire_if": "BRAM > 100% or WNS < 0 after route",
+ "status": "retired",
+ "next": "The user runs Vivado; if BRAM overflows, NSYMBOLS -> 3 or 2.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Formed: 4-symbol build done in simulation (20 orders exact).",
+   "evidence": "Not yet synthesised.",
+   "source": "rtl/board/kr260_hft_top.sv"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-12",
+   "status": "retired",
+   "trigger": "Real K26 builds 2026-10-12: 4 symbols do not fit, and 1 symbol misses 250 MHz after route",
+   "evidence": "xck26-sfvc784-2LV-c synthesis: 1 symbol 82,487 LUTs (70.4%), 2 symbols 98,474 (84.1%), 3 symbols 117,944 (100.7%, does not fit); 4 symbols already 107% on the stand-in. 1 symbol routed: core WNS -2.439 ns @ 250 MHz, -1.439 ns @ 200 MHz. Board build: 1 symbol (2 possible on paper, unrouted).",
+   "source": "~/hft_viv/reports_k26_n1, reports_k26_s2, reports_k26_s3"
+  }
+ ]
+}

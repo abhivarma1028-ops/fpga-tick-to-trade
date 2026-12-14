@@ -1,0 +1,28 @@
+{
+ "id": "H-004",
+ "title": "Fees are the problem",
+ "thesis": "The strategies lose because of the 1 bp fee model; with real per-share fees they profit.",
+ "category": "method",
+ "conditions": "9 full AAPL days (2019-2021), true L3 book, NASDAQ per-share fees (taker $0.0030, maker rebate $0.0013)",
+ "retire_if": "gross P&L (before fees) < 0",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: the old 1 bp fee on notional looked punitive.",
+   "evidence": "market_maker -$32.3k under 1 bp vs -$2.9k under per-share fees.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-27",
+   "status": "retired",
+   "trigger": "Gross P&L is negative for every strategy: fees were never the root cause.",
+   "evidence": "All four strategies gross-negative on 9 days.",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  }
+ ]
+}

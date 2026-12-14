@@ -39,7 +39,7 @@ vsim -do depth_maker.do   # strategy_depth_maker (THIN/MID/DEEP tier sweep)
 The Wave window opens pre-populated and the sim runs automatically. Then:
 
 - **Wave > Zoom Full** (or type `wave zoom full` in the transcript) to fit the run.
-- Drag to select a region and **Zoom In** for a close-up (e.g. the 39-cycle
+- Drag to select a region and **Zoom In** for a close-up (e.g. the 42-cycle
   tick-to-trade span in `tt_top`).
 - **File > Export > Image** (or a screenshot tool) to capture the waveform.
 
@@ -53,7 +53,7 @@ vsim -c -do tt_top.do     # prints DECISION / LATENCY / RESULT to the transcript
 
 | Script | Highlights to screenshot |
 |--------|--------------------------|
-| `tt_top.do`   | `s_axis_*` byte stream in, parser `m_valid`, book best bid/ask, `decision_valid`, the 72-bit `m_axis_tdata`, and `last_latency_cycles` = 39 |
+| `tt_top.do`   | `s_axis_*` byte stream in, parser `m_valid`, book best bid/ask, `decision_valid`, the 72-bit `m_axis_tdata`, and `last_latency_cycles` = 42 (measured 2026-09-26; it was 39 before the R-series safety stages) |
 | `parser.do`   | `byte_cnt` ramping, `m_valid` pulse, decoded `order_ref/side/shares/price`; Replace shows `new_order_ref` |
 | `book.do`     | `state` toggling IDLE/RESCAN, `best_bid_price` updating, `bid_level_*` depth buses |
 | `strategy.do` | `w_bid`/`w_ask` weighted volumes, `cooldown_cnt`, `decision_valid`, scaled `order_size` |

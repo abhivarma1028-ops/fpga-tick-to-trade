@@ -21,6 +21,14 @@
 # other AAPL-active dates available there beside the existing 12302019:
 #   01302019, 03272019, 07302019, 01302020
 #
+# 2026-09-06 update: checked the archive's own directory listing directly
+# (not assumed) and found three more downloadable full-market days that
+# were never fetched: 08302019, 10182019, 10302019. Two of these are not
+# arbitrary -- 10302019 was an FOMC rate-decision day, and August 2019 was a
+# well-documented trade-war/yield-curve-inversion volatility stretch --
+# public record, not a claim this script verifies itself (see
+# host/regime_backtest.py for the actual computed-from-data characterization).
+#
 # Usage: ./fetch_multi_regime_samples.sh [SYMBOL] [MAX_MSGS] [RAW_CAP_BYTES]
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -29,7 +37,7 @@ SYMBOL="${1:-AAPL}"
 MAX_MSGS="${2:-20000}"
 RAW_CAP="${3:-500000000}"
 
-DATES=(01302019 03272019 07302019 01302020)
+DATES=(01302019 03272019 07302019 01302020 08302019 10182019 10302019)
 
 for DATE in "${DATES[@]}"; do
     echo "=== fetching $DATE ==="

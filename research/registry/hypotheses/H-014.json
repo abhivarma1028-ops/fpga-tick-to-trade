@@ -1,0 +1,52 @@
+{
+ "id": "H-014",
+ "title": "Fade maker (fade1_q100_hold)",
+ "thesis": "Quoting only right after a >= 1 bp move against the side, into a queue < 100 sh, is profitable out of sample.",
+ "category": "strategy",
+ "conditions": "63 NASDAQ symbols; TRAIN 4 days + VALID 4 days (2019-2021); exec fill model; per-share fees; out of sample: 6 unseen days (12/2019, 11-12/2025) + 2 holdout days (05/2026); lockbox 12122025 + 06122026 sealed",
+ "retire_if": "net <= 0 on a pre-registered out-of-sample test",
+ "status": "under_review",
+ "next": "Exact-queue result on all 8 out-of-sample days (job running); then the sealed lockbox, once.",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-30",
+   "status": "under_review",
+   "trigger": "Formed from the fill-level study: fills right after an adverse move bounce back.",
+   "evidence": "Fade-state fills mark out +0.84 c at 100 ms (train and valid agree); calm fills -0.5 c.",
+   "source": "NASDAQ_DATA/pnl/tune/<tag> (pnl_lab, exec fill, per-share fees)"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "active",
+   "trigger": "Passed the pre-registered unseen test (U2).",
+   "evidence": "6 unseen days +$7,661 (spread +$12.8k, inventory -$6.1k); 31/63 symbols positive; 3 days up, 3 down.",
+   "source": "NASDAQ_DATA/pnl/tune/U2_fade1_q100_hold"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-02",
+   "status": "active",
+   "trigger": "Confirmed on the untouched holdout days (pre-registration 4).",
+   "evidence": "05/15 + 05/18/2026: +$8,961 (+$14.4k / -$5.4k); +$19.6k without the top 3 symbols.",
+   "source": "NASDAQ_DATA/pnl/tune/H2_fade1_q100_hold"
+  },
+  {
+   "v": 4,
+   "date": "2026-10-08",
+   "status": "under_review",
+   "trigger": "Concentration and the fill model are in question.",
+   "evidence": "Loses without the top 3 symbols on VALID (-$13.3k); exact queue on 253 OOS symbol-days: -$3.5k at 1 us vs -$14.5k in pnl_lab.",
+   "source": "research/ (session 2026-10-08/09) qfade/"
+  },
+  {
+   "v": 5,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Out-of-sample totals corrected for the truncated 12/30/2019 (H-034).",
+   "evidence": "Unseen (5 full days) +$27.8k instead of +$7.7k; HOLDOUT2 +$9.0k unchanged.",
+   "source": "H-034; NASDAQ_DATA/pnl/tune/U2_fade1_q100_hold"
+  }
+ ]
+}

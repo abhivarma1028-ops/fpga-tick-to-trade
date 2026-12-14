@@ -1,0 +1,20 @@
+{
+ "id": "H-026",
+ "title": "Hard risk ceilings in the bitstream",
+ "thesis": "Clamping every host-written risk limit to a synthesis-time ceiling makes a buggy host unable to loosen the chip's limits.",
+ "category": "hardware",
+ "conditions": "KR260 build; risk CSRs written by the host at the start of the day",
+ "retire_if": "a CSR write can still exceed the ceiling",
+ "status": "under_review",
+ "next": "Not implemented: candidate RTL change (risk_check / symbol_kvs_csr).",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Ruuj's CRO paper: the model proposes, code clamps to a ceiling it cannot raise.",
+   "evidence": "Today the host can set any limit the CSR width allows.",
+   "source": "rtl/risk_check.sv"
+  }
+ ]
+}

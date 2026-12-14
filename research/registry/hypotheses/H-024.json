@@ -1,0 +1,28 @@
+{
+ "id": "H-024",
+ "title": "Adverse selection exceeds the spread",
+ "thesis": "On NASDAQ, the average resting share loses more to the following price move than the spread it earns.",
+ "category": "market-structure",
+ "conditions": "12 symbols x 4 TRAIN days, displayed executions, exact aggressor side",
+ "retire_if": "realized spread >= 0 at 5 s",
+ "status": "active",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-10-09",
+   "status": "under_review",
+   "trigger": "Formed from Ruuj's question: what fraction of the spread is adverse selection?",
+   "evidence": "Decomposition: effective = 2d(P - M), impact = 2d(M_h - M).",
+   "source": "research/spread_decomp.py"
+  },
+  {
+   "v": 2,
+   "date": "2026-10-09",
+   "status": "active",
+   "trigger": "Confirmed on all 12 symbols.",
+   "evidence": "Adverse selection 110% (100 ms) .. 137% (60 s) of the effective spread; realized -0.92 c/sh at 5 s; front-of-queue fills -0.44 c vs level-clearing -1.25 c.",
+   "source": "research/spread_decomp.py, spread_split.py"
+  }
+ ]
+}

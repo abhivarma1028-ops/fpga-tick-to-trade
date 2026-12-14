@@ -20,10 +20,13 @@ module tb_itch_parser;
     logic [31:0] shares, price;
     logic        msg_unsupported;
 
-    itch_parser dut (
+    // This bench drives ONE byte per beat: build the DUT byte-wide (its
+    // default BYTES_PER_BEAT is 8 since the parser was widened), tkeep = 1.
+    itch_parser #(.BYTES_PER_BEAT(1)) dut (
         .clk(clk), .rst_n(rst_n),
         .s_axis_tvalid(s_axis_tvalid), .s_axis_tready(s_axis_tready),
         .s_axis_tdata(s_axis_tdata),   .s_axis_tlast(s_axis_tlast),
+        .s_axis_tkeep(1'b1),
         .m_valid(m_valid), .m_ready(m_ready),
         .msg_type(msg_type), .timestamp(timestamp),
         .order_ref(order_ref), .new_order_ref(new_order_ref),

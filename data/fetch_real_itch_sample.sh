@@ -18,7 +18,20 @@ SYMBOL="${1:-AAPL}"
 MAX_MSGS="${2:-20000}"
 RAW_CAP="${3:-500000000}"   # 500MB of decompressed stream is plenty for a liquid ticker
 DATE="${4:-12302019}"
-SRC_URL="https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/${DATE}.NASDAQ_ITCH50.gz"
+
+# A handful of dates are published under a different filename
+# (S{MM}{DD}{YY}-v50.txt.gz instead of {MMDDYYYY}.NASDAQ_ITCH50.gz) -- 2026-09-07
+# investigation confirmed the DECOMPRESSED CONTENT is byte-identical standard
+# length-prefixed ITCH 5.0 (verified: a valid System Event message right at
+# the start), so carve_itch_slice.py needs no changes, only the right URL.
+# The ".txt" in the name is misleading; it is not text data.
+case "$DATE" in
+    10182019) SRC_NAME="S101819-v50.txt.gz" ;;
+    07132021) SRC_NAME="S071321-v50.txt.gz" ;;
+    08132021) SRC_NAME="S081321-v50.txt.gz" ;;
+    *)        SRC_NAME="${DATE}.NASDAQ_ITCH50.gz" ;;
+esac
+SRC_URL="https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/${SRC_NAME}"
 TMP_RAW="$(mktemp)"
 
 echo "Streaming ${SRC_URL} and capping decompressed output at ${RAW_CAP} bytes..."

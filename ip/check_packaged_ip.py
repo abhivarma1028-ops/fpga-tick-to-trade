@@ -38,9 +38,13 @@ EXPECTED = {
     # collides with the actual connected clock (BD 41-238). Same as the FIFOs.
     "sync_2ff":        {"clk":     (None, "rst_n",     None)},
     # Instantiated on ALL THREE domains, so no fixed FREQ_HZ (BD 41-238).
-    "reset_sync":      {"clk":     (None, "arst_n",    None)},
-    "pulse_sync":      {"src_clk": ("125000000", "src_rst_n", None),
-                        "dst_clk": ("250000000", "dst_rst_n", None)},
+    # clk is associated with the synchronised OUTPUT rst_n (sync release),
+    # not the async input -- else IPI flags every driven reset (BD 41-1347).
+    "reset_sync":      {"clk":     (None, "rst_n",     None)},
+    # Used on any pair of clocks (hft_system: host 100 MHz -> core), so no
+    # fixed FREQ_HZ either (BD 41-238 otherwise).
+    "pulse_sync":      {"src_clk": (None, "src_rst_n", None),
+                        "dst_clk": (None, "dst_rst_n", None)},
     "async_fifo":      {"wr_clk":  ("156250000", "wr_rst_n",  None),
                         "rd_clk":  ("250000000", "rd_rst_n",  None)},
     "axis_async_fifo": {"s_clk":   ("156250000", "s_rst_n",   "S_AXIS"),
@@ -54,13 +58,27 @@ EXPECTED = {
     # so ASSOCIATED_BUSIF is legitimately empty (IP_Flow 19-5661 is expected).
     "mc_glue":         {"clk_host": ("125000000", "rst_host_n", None),
                         "clk_core": ("250000000", "rst_core_n", None)},
+    # 10G system IPs. The single-clock ones associate their clock with every
+    # AXI / AXI-Stream interface they have (package_all_ips.tcl busif "*").
+    "hft_core":        {"clk":     ("250000000", "rst_n",
+                                    "s_axis_feed_a:s_axis_feed_b:m_axis_eth_tx:s_axis_eth_rx:"
+                                    "m_axis_dec:m_axis_resp:s_axil:s_axil_sym")},
+    "xgmii_mac_10g":   {"clk":     ("156250000", "rst_n", "s_axis_tx:m_axis_rx")},
+    # direction-agnostic in use (TX core->MAC, RX MAC->core): no fixed FREQ_HZ
+    "axis_packet_fifo": {"s_clk":  (None, "s_rst_n", "S_AXIS"),
+                         "m_clk":  (None, "m_rst_n", "M_AXIS")},
+    "axis_pack_8to64":   {"clk":   ("250000000", "rst_n", "s_axis:m_axis")},
+    # any pair of clocks; the AXI-Lite reader belongs to dst_clk
+    "counter_mirror":    {"src_clk": (None, "src_rst_n", None),
+                          "dst_clk": (None, "dst_rst_n", "s_axil")},
+    "axis_unpack_64to8": {"clk":   ("250000000", "rst_n", "s_axis:m_axis")},
 }
 
 # Blocks that must ship an always-apply <name>.xdc because they contain a
 # crossing of their own. rtl_brain deliberately does not: it has no CDC inside,
 # so it carries only its out-of-context clock definition.
 NEEDS_ALWAYS_XDC = {"sync_2ff", "reset_sync", "pulse_sync", "async_fifo",
-                    "axis_async_fifo", "handshake_mcp"}
+                    "axis_async_fifo", "handshake_mcp", "axis_packet_fifo", "counter_mirror"}
 
 # block -> every .sv that must ship inside the IP. Wrapper blocks instantiate a
 # sub-module; ship only the wrapper and the IP will not elaborate downstream.
@@ -86,6 +104,18 @@ SOURCES = {
                         "pipe_divu.sv"},
     "mc_glue":         {"mc_glue.sv"},
 }
+
+# The staged file lists (ip/stage_ip_sources.sh -> ip/staging/<ip>/src) are
+# the single source of truth for what ships: they are what package_all_ips.tcl
+# packages and what ooc_lint.sh proves self-contained. Where they exist they
+# REPLACE the hand lists above (the rtl_brain list above had fallen behind:
+# no R-series guards, no decision FIFO, no order_book_v3).
+_STAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "staging")
+if os.path.isdir(_STAGE):
+    for _ip in os.listdir(_STAGE):
+        _src = os.path.join(_STAGE, _ip, "src")
+        if os.path.isdir(_src):
+            SOURCES[_ip] = {f for f in os.listdir(_src) if f.endswith(".sv")}
 
 
 def tag(text, name):
@@ -297,7 +327,8 @@ def check(path):
                 # case it uses (s_axis) differs from the convention (S_AXIS).
                 # Either is correct -- compare case-insensitively.
                 got_busif = (params.get("ASSOCIATED_BUSIF") or "").upper()
-                if busif and got_busif != busif.upper():
+                # order is Vivado's, not meaningful: compare as sets
+                if busif and set(got_busif.split(":")) != set(busif.upper().split(":")):
                     fails.append(f"clock {bname!r} needs ASSOCIATED_BUSIF={busif} "
                                  f"(got {params.get('ASSOCIATED_BUSIF') or 'MISSING'})")
         elif btype == "reset":

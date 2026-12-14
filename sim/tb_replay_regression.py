@@ -19,6 +19,10 @@ tick_to_trade_top and checks the RTL against the golden models:
 Run:
     cd sim && make SIM=questa TOPLEVEL=tick_to_trade_top MODULE=tb_replay_regression
     REPLAY_N=300 REPLAY_SEED=1 make SIM=questa TOPLEVEL=tick_to_trade_top MODULE=tb_replay_regression
+
+NOTE (2026-09-26 health check): this bench drives ONE byte per beat, so
+tick_to_trade_top must be built with -GBYTES_PER_BEAT=1 (its default is 8
+since the parser was widened); `make legacy-test` does that.
 """
 
 import cocotb
@@ -81,11 +85,17 @@ async def drive_stream(dut, raw: bytes):
 
 
 def sample_book(dut):
-    return (int(dut.u_book.best_bid_price.value),
-            int(dut.u_book.best_bid_size.value),
-            int(dut.u_book.best_ask_price.value),
-            int(dut.u_book.best_ask_size.value),
-            int(dut.u_book.book_valid.value))
+    # u_book sits in a generate branch since the BOOK_V3 parameter (docs/30)
+    try:
+        book = dut.g_book_m2.u_book
+        book.best_bid_price.value
+    except AttributeError:
+        book = dut.g_book_v3.u_book
+    return (int(book.best_bid_price.value),
+            int(book.best_bid_size.value),
+            int(book.best_ask_price.value),
+            int(book.best_ask_size.value),
+            int(book.book_valid.value))
 
 
 @cocotb.test()

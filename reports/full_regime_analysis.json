@@ -1,0 +1,2937 @@
+{
+  "skipped_files": [
+    "aapl_real_slice_05302019.bin"
+  ],
+  "dates": {
+    "aapl_real_slice.bin": {
+      "date": {
+        "date": "2019-12-30",
+        "date_human": "December 30, 2019",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19817,
+        "realized_vol_bps": 58.1721640459405,
+        "net_drift_pct": -1.8220410935642724,
+        "range_pct": 22.49448123620309,
+        "trendiness": 0.0809994715784706,
+        "first_mid_usd": 294.45,
+        "last_mid_usd": 289.085,
+        "label": "bearish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 117,
+          "fees": 341.4609000000001,
+          "net_pnl": -3089.460900000031,
+          "pnl_per_fill": -26.40564871794898,
+          "max_dd": 35262.80240000004,
+          "sharpe": -0.00021172146924924892,
+          "final_inv": 600,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -19.666666666666668,
+          "status": "ok",
+          "ticks": 19817
+        },
+        {
+          "name": "avellaneda",
+          "fills": 102,
+          "fees": 295.5184060000001,
+          "net_pnl": -10378.29840599995,
+          "pnl_per_fill": -101.74802358823482,
+          "max_dd": 13497.440184999947,
+          "sharpe": -0.003216503652292785,
+          "final_inv": 800,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,083 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -105.97333333333329,
+          "status": "ok",
+          "ticks": 19817
+        },
+        {
+          "name": "imbalance",
+          "fills": 243,
+          "fees": 1316.2985499999966,
+          "net_pnl": -11317.298549999012,
+          "pnl_per_fill": -46.57324506172433,
+          "max_dd": 476550.0707499994,
+          "sharpe": -8.095929372942912e-05,
+          "final_inv": 10950,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,001 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -6.002057613168724,
+          "status": "ok",
+          "ticks": 19817
+        },
+        {
+          "name": "market_maker",
+          "fills": 77,
+          "fees": 222.68617299999994,
+          "net_pnl": -13117.696172999958,
+          "pnl_per_fill": -170.35969055844103,
+          "max_dd": 15832.755840999993,
+          "sharpe": -0.009093445157650898,
+          "final_inv": 900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,236 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -138.15597402597405,
+          "status": "ok",
+          "ticks": 19817
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -19724.25,
+        "switches": 27,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -2862.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -216.49,
+            "to_recent_pnl": 38.09
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": -204.49,
+            "to_recent_pnl": 1519.56
+          },
+          {
+            "from": "imbalance",
+            "to": "market_maker",
+            "from_recent_pnl": -1596.64,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "market_maker",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 892.5
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -735.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 62.5
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 25.0,
+            "to_recent_pnl": 212.09
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -2432.08,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 117.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -135.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 17.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -325.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 111.6
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -62.47,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 42.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -9.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 21.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -9.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 12.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -1809.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 5694.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -6264.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2106.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -1557.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 6.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -4155.0,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 117,
+        "fees": 341.4609000000001,
+        "net_pnl": -3089.460900000031,
+        "pnl_per_fill": -26.40564871794898,
+        "max_dd": 35262.80240000004,
+        "sharpe": -0.00021172146924924892,
+        "final_inv": 600,
+        "halted": false,
+        "halt_reason": null,
+        "kind": "taker",
+        "avg_spread_capture": -19.666666666666668,
+        "status": "ok",
+        "ticks": 19817
+      },
+      "worst_static": {
+        "name": "market_maker",
+        "fills": 77,
+        "fees": 222.68617299999994,
+        "net_pnl": -13117.696172999958,
+        "pnl_per_fill": -170.35969055844103,
+        "max_dd": 15832.755840999993,
+        "sharpe": -0.009093445157650898,
+        "final_inv": 900,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,236 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -138.15597402597405,
+        "status": "ok",
+        "ticks": 19817
+      },
+      "avg_static_pnl": -9475.69,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    },
+    "aapl_real_slice_01302019.bin": {
+      "date": {
+        "date": "2019-01-30",
+        "date_human": "January 30, 2019",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19872,
+        "realized_vol_bps": 44.50443366875356,
+        "net_drift_pct": -0.03379416282642089,
+        "range_pct": 37.92933947772658,
+        "trendiness": 0.0008909768346023003,
+        "first_mid_usd": 162.75,
+        "last_mid_usd": 162.695,
+        "label": "flat / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 408,
+          "fees": 1149.6237999999978,
+          "net_pnl": 576.8762000024046,
+          "pnl_per_fill": 1.4139122549078544,
+          "max_dd": 550109.7329999988,
+          "sharpe": 5.307475348113556e-06,
+          "final_inv": 11900,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 11,922 from peak 13,589",
+          "kind": "taker",
+          "avg_spread_capture": -15.207107843137255,
+          "status": "ok",
+          "ticks": 19872
+        },
+        {
+          "name": "imbalance",
+          "fills": 368,
+          "fees": 1274.807700000002,
+          "net_pnl": -8071.557699999842,
+          "pnl_per_fill": -21.933580706521308,
+          "max_dd": 10737.55610000022,
+          "sharpe": -0.009424664106449269,
+          "final_inv": 13350,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,006 from peak 3,210",
+          "kind": "taker",
+          "avg_spread_capture": -7.40625,
+          "status": "ok",
+          "ticks": 19872
+        },
+        {
+          "name": "market_maker",
+          "fills": 316,
+          "fees": 514.0578979999998,
+          "net_pnl": -13583.337897999998,
+          "pnl_per_fill": -42.98524651265822,
+          "max_dd": 13597.732295999998,
+          "sharpe": -0.01942975165099037,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -13,069 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -44.83632911392407,
+          "status": "ok",
+          "ticks": 19872
+        },
+        {
+          "name": "avellaneda",
+          "fills": 418,
+          "fees": 680.2642990000008,
+          "net_pnl": -14141.154298999998,
+          "pnl_per_fill": -33.83051267703349,
+          "max_dd": 18768.373843,
+          "sharpe": -0.010581248951772907,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -13,461 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -34.57150717703349,
+          "status": "ok",
+          "ticks": 19872
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -13289.14,
+        "switches": 21,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -944.65,
+            "to_recent_pnl": 631.87
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -4068.55,
+            "to_recent_pnl": 981.14
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -1024.72,
+            "to_recent_pnl": 2909.08
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -2326.13,
+            "to_recent_pnl": 236.71
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -7635.62,
+            "to_recent_pnl": 8313.3
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -6063.77,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1814.24
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -357.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 4928.13
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -643.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 643.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -2340.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 3445.29
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -3286.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1371.07
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -58.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2223.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -2340.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 341.38
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -236.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 697.88
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 408,
+        "fees": 1149.6237999999978,
+        "net_pnl": 576.8762000024046,
+        "pnl_per_fill": 1.4139122549078544,
+        "max_dd": 550109.7329999988,
+        "sharpe": 5.307475348113556e-06,
+        "final_inv": 11900,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 11,922 from peak 13,589",
+        "kind": "taker",
+        "avg_spread_capture": -15.207107843137255,
+        "status": "ok",
+        "ticks": 19872
+      },
+      "worst_static": {
+        "name": "avellaneda",
+        "fills": 418,
+        "fees": 680.2642990000008,
+        "net_pnl": -14141.154298999998,
+        "pnl_per_fill": -33.83051267703349,
+        "max_dd": 18768.373843,
+        "sharpe": -0.010581248951772907,
+        "final_inv": 200,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -13,461 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -34.57150717703349,
+        "status": "ok",
+        "ticks": 19872
+      },
+      "avg_static_pnl": -8804.79,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    },
+    "aapl_real_slice_01302020.bin": {
+      "date": {
+        "date": "2020-01-30",
+        "date_human": "January 30, 2020",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19781,
+        "realized_vol_bps": 72.72229735940743,
+        "net_drift_pct": -0.1943407960199005,
+        "range_pct": 53.39707711442786,
+        "trendiness": 0.0036395399621487845,
+        "first_mid_usd": 321.6,
+        "last_mid_usd": 320.975,
+        "label": "bearish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 133,
+          "fees": 619.5114999999993,
+          "net_pnl": 2382.4884999992883,
+          "pnl_per_fill": 17.9134473684157,
+          "max_dd": 635382.5000000001,
+          "sharpe": 1.4856434847608515e-05,
+          "final_inv": 4900,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,212 from peak 3,830",
+          "kind": "taker",
+          "avg_spread_capture": -22.977443609022558,
+          "status": "ok",
+          "ticks": 19781
+        },
+        {
+          "name": "avellaneda",
+          "fills": 410,
+          "fees": 1317.3508809999992,
+          "net_pnl": -10422.600881000006,
+          "pnl_per_fill": -25.420977758536598,
+          "max_dd": 10827.30293500001,
+          "sharpe": -0.003923165676340989,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,776 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -27.60548780487804,
+          "status": "ok",
+          "ticks": 19781
+        },
+        {
+          "name": "market_maker",
+          "fills": 291,
+          "fees": 935.5227209999999,
+          "net_pnl": -11358.552721000115,
+          "pnl_per_fill": -39.03282721993167,
+          "max_dd": 11393.026811000114,
+          "sharpe": -0.013628808749646696,
+          "final_inv": 500,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,411 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -42.342027491408956,
+          "status": "ok",
+          "ticks": 19781
+        },
+        {
+          "name": "imbalance",
+          "fills": 402,
+          "fees": 2696.51755000001,
+          "net_pnl": -16919.517549999364,
+          "pnl_per_fill": -42.08835211442628,
+          "max_dd": 70843.49999999997,
+          "sharpe": -0.0004741461692666419,
+          "final_inv": 13900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -16,100 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -7.226990049751244,
+          "status": "ok",
+          "ticks": 19781
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": 1535.92,
+        "switches": 20,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -1083.88,
+            "to_recent_pnl": -235.03
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": -136.68,
+            "to_recent_pnl": 1267.17
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 262.5,
+            "to_recent_pnl": 1079.94
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -3639.47,
+            "to_recent_pnl": -713.6
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": -569.7,
+            "to_recent_pnl": -203.0
+          },
+          {
+            "from": "ofi",
+            "to": "market_maker",
+            "from_recent_pnl": -592.23,
+            "to_recent_pnl": -350.09
+          },
+          {
+            "from": "market_maker",
+            "to": "ofi",
+            "from_recent_pnl": -409.24,
+            "to_recent_pnl": 1740.9
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 333.0,
+            "to_recent_pnl": 840.27
+          },
+          {
+            "from": "imbalance",
+            "to": "market_maker",
+            "from_recent_pnl": -477.75,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "market_maker",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1091.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -567950.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 388.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -1794.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 92.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -425.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1313.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -1406.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2645.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -888.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 713.3
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 133,
+        "fees": 619.5114999999993,
+        "net_pnl": 2382.4884999992883,
+        "pnl_per_fill": 17.9134473684157,
+        "max_dd": 635382.5000000001,
+        "sharpe": 1.4856434847608515e-05,
+        "final_inv": 4900,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 10,212 from peak 3,830",
+        "kind": "taker",
+        "avg_spread_capture": -22.977443609022558,
+        "status": "ok",
+        "ticks": 19781
+      },
+      "worst_static": {
+        "name": "imbalance",
+        "fills": 402,
+        "fees": 2696.51755000001,
+        "net_pnl": -16919.517549999364,
+        "pnl_per_fill": -42.08835211442628,
+        "max_dd": 70843.49999999997,
+        "sharpe": -0.0004741461692666419,
+        "final_inv": 13900,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -16,100 <= -10,000",
+        "kind": "taker",
+        "avg_spread_capture": -7.226990049751244,
+        "status": "ok",
+        "ticks": 19781
+      },
+      "avg_static_pnl": -9079.55,
+      "verdict": "selector beat worst/avg but NOT best static"
+    },
+    "aapl_real_slice_03272019.bin": {
+      "date": {
+        "date": "2019-03-27",
+        "date_human": "March 27, 2019",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 17271,
+        "realized_vol_bps": 312.1629377985394,
+        "net_drift_pct": 11.931312651995967,
+        "range_pct": 61.63176938133934,
+        "trendiness": 0.19359029883066264,
+        "first_mid_usd": 168.59,
+        "last_mid_usd": 188.705,
+        "label": "bullish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "imbalance",
+          "fills": 280,
+          "fees": 1080.0488499999967,
+          "net_pnl": -3675.048850001631,
+          "pnl_per_fill": -13.125174464291538,
+          "max_dd": 539396.3895,
+          "sharpe": -1.1617516259779591e-05,
+          "final_inv": 30750,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 12,929 from peak 10,334",
+          "kind": "taker",
+          "avg_spread_capture": -7.947321428571429,
+          "status": "ok",
+          "ticks": 17271
+        },
+        {
+          "name": "ofi",
+          "fills": 57,
+          "fees": 182.70530000000005,
+          "net_pnl": -4849.705299999961,
+          "pnl_per_fill": -85.08254912280634,
+          "max_dd": 11876.965199999988,
+          "sharpe": -0.0015984411609894337,
+          "final_inv": 900,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,512 from peak 5,845",
+          "kind": "taker",
+          "avg_spread_capture": -221.28947368421052,
+          "status": "ok",
+          "ticks": 17271
+        },
+        {
+          "name": "avellaneda",
+          "fills": 11,
+          "fees": 20.864025999999996,
+          "net_pnl": -10786.824025999991,
+          "pnl_per_fill": -980.6203659999992,
+          "max_dd": 10786.824025999991,
+          "sharpe": -0.13329924983411146,
+          "final_inv": 300,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,766 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -1283.1327272727276,
+          "status": "ok",
+          "ticks": 17271
+        },
+        {
+          "name": "market_maker",
+          "fills": 11,
+          "fees": 20.865018,
+          "net_pnl": -10848.805018000001,
+          "pnl_per_fill": -986.2550016363638,
+          "max_dd": 10848.805018000001,
+          "sharpe": -0.13396308758680975,
+          "final_inv": 300,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,828 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -1288.767272727273,
+          "status": "ok",
+          "ticks": 17271
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -54668.59,
+        "switches": 34,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -4.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 14.5
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -6.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 33.5
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -11.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 40.5
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -12.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 18.0
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -978.96,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1402.11
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -448.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1325.62
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -187.6,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 42532.5
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -43261.25,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 7597.89
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -13020.96,
+            "to_recent_pnl": 21.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -24.39,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -8.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 23.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -19.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 6.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -40.49,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 45.06
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -96.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 16.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -8.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 72.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -3.66,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 13.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -52.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 26.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -39.94,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "imbalance",
+        "fills": 280,
+        "fees": 1080.0488499999967,
+        "net_pnl": -3675.048850001631,
+        "pnl_per_fill": -13.125174464291538,
+        "max_dd": 539396.3895,
+        "sharpe": -1.1617516259779591e-05,
+        "final_inv": 30750,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 12,929 from peak 10,334",
+        "kind": "taker",
+        "avg_spread_capture": -7.947321428571429,
+        "status": "ok",
+        "ticks": 17271
+      },
+      "worst_static": {
+        "name": "market_maker",
+        "fills": 11,
+        "fees": 20.865018,
+        "net_pnl": -10848.805018000001,
+        "pnl_per_fill": -986.2550016363638,
+        "max_dd": 10848.805018000001,
+        "sharpe": -0.13396308758680975,
+        "final_inv": 300,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,828 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -1288.767272727273,
+        "status": "ok",
+        "ticks": 17271
+      },
+      "avg_static_pnl": -7540.1,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    },
+    "aapl_real_slice_07132021.bin": {
+      "date": {
+        "date": "2021-07-13",
+        "date_human": "July 13, 2021",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19807,
+        "realized_vol_bps": 9.252286740362793,
+        "net_drift_pct": -0.7564766839378239,
+        "range_pct": 10.286701208981002,
+        "trendiness": 0.07353928811282741,
+        "first_mid_usd": 144.75,
+        "last_mid_usd": 143.655,
+        "label": "bearish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 302,
+          "fees": 748.6419999999993,
+          "net_pnl": -1421.6419999978748,
+          "pnl_per_fill": -4.707423841052566,
+          "max_dd": 30016.794999999063,
+          "sharpe": -0.00016106658474610486,
+          "final_inv": 13000,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,069 from peak 3,351",
+          "kind": "taker",
+          "avg_spread_capture": -15.2682119205298,
+          "status": "ok",
+          "ticks": 19807
+        },
+        {
+          "name": "market_maker",
+          "fills": 138,
+          "fees": 198.59769299999996,
+          "net_pnl": -10199.487692999941,
+          "pnl_per_fill": -73.90933110869523,
+          "max_dd": 10199.487692999941,
+          "sharpe": -0.05172541111529048,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,001 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -59.70572463768118,
+          "status": "ok",
+          "ticks": 19807
+        },
+        {
+          "name": "avellaneda",
+          "fills": 175,
+          "fees": 251.77516500000004,
+          "net_pnl": -10261.065165000027,
+          "pnl_per_fill": -58.63465808571444,
+          "max_dd": 10261.065165000027,
+          "sharpe": -0.04636948639840921,
+          "final_inv": 300,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,009 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -46.33022857142854,
+          "status": "ok",
+          "ticks": 19807
+        },
+        {
+          "name": "imbalance",
+          "fills": 1048,
+          "fees": 3086.601500000034,
+          "net_pnl": -12458.101499996485,
+          "pnl_per_fill": -11.887501431294355,
+          "max_dd": 18532.378499996517,
+          "sharpe": -0.010012315591046223,
+          "final_inv": 20050,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,003 from peak 631",
+          "kind": "taker",
+          "avg_spread_capture": -5.804150763358779,
+          "status": "ok",
+          "ticks": 19807
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": 366.7,
+        "switches": 35,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -32.35,
+            "to_recent_pnl": 429.2
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": -741.71,
+            "to_recent_pnl": 2676.63
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -3246.64,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "market_maker",
+            "from_recent_pnl": -217.21,
+            "to_recent_pnl": -23.72
+          },
+          {
+            "from": "market_maker",
+            "to": "avellaneda",
+            "from_recent_pnl": -9.3,
+            "to_recent_pnl": -1.96
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": -99.96,
+            "to_recent_pnl": 27.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -36.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 15.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -67.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 43.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -18.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 40.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -30.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 4.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -18.45,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 26.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -12.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 8.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -7.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 101.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -34.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 12.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -18.9,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 326.56
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -4338.03,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 253.59
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -2812.32,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 141.68
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -61.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2023.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -297.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1462.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -30.38,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 12689.46
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -634.04,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 302,
+        "fees": 748.6419999999993,
+        "net_pnl": -1421.6419999978748,
+        "pnl_per_fill": -4.707423841052566,
+        "max_dd": 30016.794999999063,
+        "sharpe": -0.00016106658474610486,
+        "final_inv": 13000,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 10,069 from peak 3,351",
+        "kind": "taker",
+        "avg_spread_capture": -15.2682119205298,
+        "status": "ok",
+        "ticks": 19807
+      },
+      "worst_static": {
+        "name": "imbalance",
+        "fills": 1048,
+        "fees": 3086.601500000034,
+        "net_pnl": -12458.101499996485,
+        "pnl_per_fill": -11.887501431294355,
+        "max_dd": 18532.378499996517,
+        "sharpe": -0.010012315591046223,
+        "final_inv": 20050,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 10,003 from peak 631",
+        "kind": "taker",
+        "avg_spread_capture": -5.804150763358779,
+        "status": "ok",
+        "ticks": 19807
+      },
+      "avg_static_pnl": -8585.07,
+      "verdict": "selector BEAT best static"
+    },
+    "aapl_real_slice_07302019.bin": {
+      "date": {
+        "date": "2019-07-30",
+        "date_human": "July 30, 2019",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19814,
+        "realized_vol_bps": 33.834308534273404,
+        "net_drift_pct": 2.7524514020299327,
+        "range_pct": 10.707527463075373,
+        "trendiness": 0.2570576084461786,
+        "first_mid_usd": 203.455,
+        "last_mid_usd": 209.055,
+        "label": "bullish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 25,
+          "fees": 114.719,
+          "net_pnl": 12599.781000000048,
+          "pnl_per_fill": 503.99124000000194,
+          "max_dd": 56400.00000000004,
+          "sharpe": 0.002175996407252202,
+          "final_inv": 1500,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 14,428 from peak 11,700",
+          "kind": "taker",
+          "avg_spread_capture": -75.26,
+          "status": "ok",
+          "ticks": 19814
+        },
+        {
+          "name": "avellaneda",
+          "fills": 41,
+          "fees": 86.87276000000003,
+          "net_pnl": -11037.372760000011,
+          "pnl_per_fill": -269.20421365853684,
+          "max_dd": 17313.61040800003,
+          "sharpe": -0.03720105761803377,
+          "final_inv": 900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -11,113 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -271.1463414634146,
+          "status": "ok",
+          "ticks": 19814
+        },
+        {
+          "name": "market_maker",
+          "fills": 33,
+          "fees": 70.12892099999998,
+          "net_pnl": -11042.838920999995,
+          "pnl_per_fill": -334.6314824545453,
+          "max_dd": 17299.074569000015,
+          "sharpe": -0.035156757164370944,
+          "final_inv": 900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -11,135 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -337.3093939393939,
+          "status": "ok",
+          "ticks": 19814
+        },
+        {
+          "name": "imbalance",
+          "fills": 1178,
+          "fees": 5072.304449999997,
+          "net_pnl": -27177.804449994535,
+          "pnl_per_fill": -23.071141298806907,
+          "max_dd": 952463.7500000005,
+          "sharpe": -0.00023999323277991227,
+          "final_inv": 136900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -22,105 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -6.26358234295416,
+          "status": "ok",
+          "ticks": 19814
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -9268.03,
+        "switches": 14,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -759.72,
+            "to_recent_pnl": -125.65
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -975.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 378.0
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -602.67,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 13521.27
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 784.89
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -777.49,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 298.76
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -1621.07,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 6379.99
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -9506.25,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 3498.29
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -3433.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 13647.3
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 25,
+        "fees": 114.719,
+        "net_pnl": 12599.781000000048,
+        "pnl_per_fill": 503.99124000000194,
+        "max_dd": 56400.00000000004,
+        "sharpe": 0.002175996407252202,
+        "final_inv": 1500,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 14,428 from peak 11,700",
+        "kind": "taker",
+        "avg_spread_capture": -75.26,
+        "status": "ok",
+        "ticks": 19814
+      },
+      "worst_static": {
+        "name": "imbalance",
+        "fills": 1178,
+        "fees": 5072.304449999997,
+        "net_pnl": -27177.804449994535,
+        "pnl_per_fill": -23.071141298806907,
+        "max_dd": 952463.7500000005,
+        "sharpe": -0.00023999323277991227,
+        "final_inv": 136900,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -22,105 <= -10,000",
+        "kind": "taker",
+        "avg_spread_capture": -6.26358234295416,
+        "status": "ok",
+        "ticks": 19814
+      },
+      "avg_static_pnl": -9164.56,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    },
+    "aapl_real_slice_08132021.bin": {
+      "date": {
+        "date": "2021-08-13",
+        "date_human": "August 13, 2021",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19947,
+        "realized_vol_bps": 10.075725817895739,
+        "net_drift_pct": 3.962191761710439,
+        "range_pct": 5.270133584458163,
+        "trendiness": 0.7518199867637325,
+        "first_mid_usd": 143.355,
+        "last_mid_usd": 149.035,
+        "label": "bullish / trending"
+      },
+      "static_strategies": [
+        {
+          "name": "ofi",
+          "fills": 88,
+          "fees": 143.0931000000002,
+          "net_pnl": -720.0931000000523,
+          "pnl_per_fill": -8.18287613636423,
+          "max_dd": 9317.655100000107,
+          "sharpe": -0.0002632061975085503,
+          "final_inv": 2000,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -2.784090909090909,
+          "status": "ok",
+          "ticks": 19947
+        },
+        {
+          "name": "market_maker",
+          "fills": 166,
+          "fees": 246.89896900000005,
+          "net_pnl": -10252.088968999988,
+          "pnl_per_fill": -61.759572102409564,
+          "max_dd": 10252.088968999988,
+          "sharpe": -0.036586294142782624,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,002 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -64.09753012048196,
+          "status": "ok",
+          "ticks": 19947
+        },
+        {
+          "name": "avellaneda",
+          "fills": 202,
+          "fees": 300.629843,
+          "net_pnl": -10301.139842999995,
+          "pnl_per_fill": -50.99574179702968,
+          "max_dd": 10301.139842999995,
+          "sharpe": -0.03840606498517711,
+          "final_inv": 0,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,001 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -53.67331683168317,
+          "status": "ok",
+          "ticks": 19947
+        },
+        {
+          "name": "imbalance",
+          "fills": 538,
+          "fees": 1891.2807999999964,
+          "net_pnl": -12004.280799996533,
+          "pnl_per_fill": -22.312789591071624,
+          "max_dd": 106149.01199999734,
+          "sharpe": -0.0011159319066405546,
+          "final_inv": 39650,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,113 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -6.83410780669145,
+          "status": "ok",
+          "ticks": 19947
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -16702.03,
+        "switches": 27,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -8215.65,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 4493.47
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -5173.73,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 3574.55
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -1054.55,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 2930.54
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 22.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -15.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 15.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -2.35,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 620.06
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -477.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 297.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -324.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 108.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -342.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 81.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -414.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 225.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -189.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 77.03
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -64.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 116.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -612.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 328.04
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -5208.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 700.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "ofi",
+        "fills": 88,
+        "fees": 143.0931000000002,
+        "net_pnl": -720.0931000000523,
+        "pnl_per_fill": -8.18287613636423,
+        "max_dd": 9317.655100000107,
+        "sharpe": -0.0002632061975085503,
+        "final_inv": 2000,
+        "halted": false,
+        "halt_reason": null,
+        "kind": "taker",
+        "avg_spread_capture": -2.784090909090909,
+        "status": "ok",
+        "ticks": 19947
+      },
+      "worst_static": {
+        "name": "imbalance",
+        "fills": 538,
+        "fees": 1891.2807999999964,
+        "net_pnl": -12004.280799996533,
+        "pnl_per_fill": -22.312789591071624,
+        "max_dd": 106149.01199999734,
+        "sharpe": -0.0011159319066405546,
+        "final_inv": 39650,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,113 <= -10,000",
+        "kind": "taker",
+        "avg_spread_capture": -6.83410780669145,
+        "status": "ok",
+        "ticks": 19947
+      },
+      "avg_static_pnl": -8319.4,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    },
+    "aapl_real_slice_08302019.bin": {
+      "date": {
+        "date": "2019-08-30",
+        "date_human": "August 30, 2019",
+        "notable": "within the Aug 2019 trade-war/yield-curve-inversion volatility stretch"
+      },
+      "characterization": {
+        "n_ticks": 19272,
+        "realized_vol_bps": 29.05100986291321,
+        "net_drift_pct": 11.729986972589264,
+        "range_pct": 17.140350410762238,
+        "trendiness": 0.6843493097564758,
+        "first_mid_usd": 188.065,
+        "last_mid_usd": 210.125,
+        "label": "bullish / trending"
+      },
+      "static_strategies": [
+        {
+          "name": "imbalance",
+          "fills": 239,
+          "fees": 1169.6405999999988,
+          "net_pnl": -897.6406000017639,
+          "pnl_per_fill": -3.7558184100492213,
+          "max_dd": 172488.18300000174,
+          "sharpe": -1.0504759298738349e-05,
+          "final_inv": 48600,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 17,732 from peak 22,135",
+          "kind": "taker",
+          "avg_spread_capture": -8.331589958158995,
+          "status": "ok",
+          "ticks": 19272
+        },
+        {
+          "name": "ofi",
+          "fills": 251,
+          "fees": 732.5621000000017,
+          "net_pnl": -9475.56209999994,
+          "pnl_per_fill": -37.75124342629458,
+          "max_dd": 16027.859999999957,
+          "sharpe": -0.002008036812710536,
+          "final_inv": 3900,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 10,400 from peak 1,657",
+          "kind": "taker",
+          "avg_spread_capture": -66.94223107569721,
+          "status": "ok",
+          "ticks": 19272
+        },
+        {
+          "name": "market_maker",
+          "fills": 35,
+          "fees": 74.23374400000002,
+          "net_pnl": -10022.813744000012,
+          "pnl_per_fill": -286.3661069714289,
+          "max_dd": 10022.813744000012,
+          "sharpe": -0.028596484350439638,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,012 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -285.5594285714285,
+          "status": "ok",
+          "ticks": 19272
+        },
+        {
+          "name": "avellaneda",
+          "fills": 70,
+          "fees": 147.676544,
+          "net_pnl": -10172.27654400004,
+          "pnl_per_fill": -145.31823634285772,
+          "max_dd": 10172.27654400004,
+          "sharpe": -0.020121053723548814,
+          "final_inv": 200,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,025 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -148.1299999999999,
+          "status": "ok",
+          "ticks": 19272
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": 7414.51,
+        "switches": 20,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -131838.1,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 6594.75
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -8534.02,
+            "to_recent_pnl": 72.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -218.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 164.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -74.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 792.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -317.43,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 27.58
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -384.09,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 24.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -84.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 32.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -297.01,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 178.98
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -336.04,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 1.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -317.74,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 587.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -3840.36,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "imbalance",
+        "fills": 239,
+        "fees": 1169.6405999999988,
+        "net_pnl": -897.6406000017639,
+        "pnl_per_fill": -3.7558184100492213,
+        "max_dd": 172488.18300000174,
+        "sharpe": -1.0504759298738349e-05,
+        "final_inv": 48600,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 17,732 from peak 22,135",
+        "kind": "taker",
+        "avg_spread_capture": -8.331589958158995,
+        "status": "ok",
+        "ticks": 19272
+      },
+      "worst_static": {
+        "name": "avellaneda",
+        "fills": 70,
+        "fees": 147.676544,
+        "net_pnl": -10172.27654400004,
+        "pnl_per_fill": -145.31823634285772,
+        "max_dd": 10172.27654400004,
+        "sharpe": -0.020121053723548814,
+        "final_inv": 200,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,025 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -148.1299999999999,
+        "status": "ok",
+        "ticks": 19272
+      },
+      "avg_static_pnl": -7642.07,
+      "verdict": "selector BEAT best static"
+    },
+    "aapl_real_slice_10182019.bin": {
+      "date": {
+        "date": "2019-10-18",
+        "date_human": "October 18, 2019",
+        "notable": null
+      },
+      "characterization": {
+        "n_ticks": 19966,
+        "realized_vol_bps": 14.174042453453065,
+        "net_drift_pct": 14.5575457502063,
+        "range_pct": 17.749138391340228,
+        "trendiness": 0.820183235334336,
+        "first_mid_usd": 206.01,
+        "last_mid_usd": 236.0,
+        "label": "bullish / trending"
+      },
+      "static_strategies": [
+        {
+          "name": "avellaneda",
+          "fills": 24,
+          "fees": 56.49818199999999,
+          "net_pnl": -4390.098182000011,
+          "pnl_per_fill": -182.92075758333377,
+          "max_dd": 9006.124331999994,
+          "sharpe": -0.01030135186955138,
+          "final_inv": 800,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,162 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -431.7124999999999,
+          "status": "ok",
+          "ticks": 19966
+        },
+        {
+          "name": "market_maker",
+          "fills": 28,
+          "fees": 65.897506,
+          "net_pnl": -5967.957506000034,
+          "pnl_per_fill": -213.14133950000124,
+          "max_dd": 9124.983456000025,
+          "sharpe": -0.01994446721154147,
+          "final_inv": 600,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,273 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -373.66285714285715,
+          "status": "ok",
+          "ticks": 19966
+        },
+        {
+          "name": "ofi",
+          "fills": 67,
+          "fees": 340.69820000000004,
+          "net_pnl": -10909.198199999935,
+          "pnl_per_fill": -162.82385373134233,
+          "max_dd": 11552.800799999934,
+          "sharpe": -0.020156407412133676,
+          "final_inv": 1900,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,568 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -137.544776119403,
+          "status": "ok",
+          "ticks": 19966
+        },
+        {
+          "name": "imbalance",
+          "fills": 442,
+          "fees": 1716.821849999996,
+          "net_pnl": -11973.82184999999,
+          "pnl_per_fill": -27.090094683257895,
+          "max_dd": 42681.679550000335,
+          "sharpe": -0.0021552235134211363,
+          "final_inv": 6750,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -10,460 <= -10,000",
+          "kind": "taker",
+          "avg_spread_capture": -4.480203619909502,
+          "status": "ok",
+          "ticks": 19966
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -926.54,
+        "switches": 12,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -65.7,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 5.5
+          },
+          {
+            "from": "avellaneda",
+            "to": "imbalance",
+            "from_recent_pnl": -1933.9,
+            "to_recent_pnl": 1408.79
+          },
+          {
+            "from": "imbalance",
+            "to": "avellaneda",
+            "from_recent_pnl": -497.54,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 136.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -240.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 591.5
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -520.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 150.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -7.5,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 3.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -4.5,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "avellaneda",
+        "fills": 24,
+        "fees": 56.49818199999999,
+        "net_pnl": -4390.098182000011,
+        "pnl_per_fill": -182.92075758333377,
+        "max_dd": 9006.124331999994,
+        "sharpe": -0.01030135186955138,
+        "final_inv": 800,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,162 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -431.7124999999999,
+        "status": "ok",
+        "ticks": 19966
+      },
+      "worst_static": {
+        "name": "imbalance",
+        "fills": 442,
+        "fees": 1716.821849999996,
+        "net_pnl": -11973.82184999999,
+        "pnl_per_fill": -27.090094683257895,
+        "max_dd": 42681.679550000335,
+        "sharpe": -0.0021552235134211363,
+        "final_inv": 6750,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -10,460 <= -10,000",
+        "kind": "taker",
+        "avg_spread_capture": -4.480203619909502,
+        "status": "ok",
+        "ticks": 19966
+      },
+      "avg_static_pnl": -8310.27,
+      "verdict": "selector BEAT best static"
+    },
+    "aapl_real_slice_10302019.bin": {
+      "date": {
+        "date": "2019-10-30",
+        "date_human": "October 30, 2019",
+        "notable": "FOMC rate-decision day"
+      },
+      "characterization": {
+        "n_ticks": 19898,
+        "realized_vol_bps": 72.57770996710249,
+        "net_drift_pct": 0.6612045421877246,
+        "range_pct": 20.784821043553254,
+        "trendiness": 0.0318118948824343,
+        "first_mid_usd": 243.495,
+        "last_mid_usd": 245.105,
+        "label": "bullish / choppy/sideways"
+      },
+      "static_strategies": [
+        {
+          "name": "imbalance",
+          "fills": 1630,
+          "fees": 8049.144999999969,
+          "net_pnl": 10782.35500001111,
+          "pnl_per_fill": 6.614941717798227,
+          "max_dd": 773244.1372999995,
+          "sharpe": 3.930092711962427e-05,
+          "final_inv": 89100,
+          "halted": true,
+          "halt_reason": "drawdown limit hit: 21,045 from peak 39,877",
+          "kind": "taker",
+          "avg_spread_capture": -5.348466257668711,
+          "status": "ok",
+          "ticks": 19898
+        },
+        {
+          "name": "ofi",
+          "fills": 231,
+          "fees": 661.2098000000002,
+          "net_pnl": -4512.209799999699,
+          "pnl_per_fill": -19.533375757574454,
+          "max_dd": 26465.32409999976,
+          "sharpe": -0.0004538617669940743,
+          "final_inv": 3400,
+          "halted": false,
+          "halt_reason": null,
+          "kind": "taker",
+          "avg_spread_capture": -13.238095238095237,
+          "status": "ok",
+          "ticks": 19898
+        },
+        {
+          "name": "avellaneda",
+          "fills": 243,
+          "fees": 591.5778400000004,
+          "net_pnl": -11638.677840000017,
+          "pnl_per_fill": -47.89579358024698,
+          "max_dd": 11638.677840000017,
+          "sharpe": -0.011399549789787003,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -11,047 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -45.599176954732506,
+          "status": "ok",
+          "ticks": 19898
+        },
+        {
+          "name": "market_maker",
+          "fills": 183,
+          "fees": 445.20167800000024,
+          "net_pnl": -13623.641678000042,
+          "pnl_per_fill": -74.44612938797837,
+          "max_dd": 13623.641678000042,
+          "sharpe": -0.017494749589127136,
+          "final_inv": 100,
+          "halted": true,
+          "halt_reason": "daily loss limit hit: equity -13,178 <= -10,000",
+          "kind": "maker",
+          "avg_spread_capture": -74.64994535519126,
+          "status": "ok",
+          "ticks": 19898
+        }
+      ],
+      "static_unavailable": [
+        {
+          "name": "avellaneda_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "depth_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "imbalance_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "market_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_maker_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        },
+        {
+          "name": "ofi_rtl",
+          "status": "skipped",
+          "error": "--no-rtl passed"
+        }
+      ],
+      "selector": {
+        "net_pnl": -12450.67,
+        "switches": 20,
+        "switch_log": [
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -900.91,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -259.06,
+            "to_recent_pnl": 1473.21
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -6107.66,
+            "to_recent_pnl": 70.5
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -34.5,
+            "to_recent_pnl": 1020.97
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -1882.92,
+            "to_recent_pnl": 27.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -27.79,
+            "to_recent_pnl": 1437.55
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -188.29,
+            "to_recent_pnl": 130.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -112.96,
+            "to_recent_pnl": 3233.95
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -1926.23,
+            "to_recent_pnl": 20.0
+          },
+          {
+            "from": "ofi",
+            "to": "imbalance",
+            "from_recent_pnl": -96.0,
+            "to_recent_pnl": 13621.55
+          },
+          {
+            "from": "imbalance",
+            "to": "ofi",
+            "from_recent_pnl": -18228.84,
+            "to_recent_pnl": 84.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -189.25,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 355.75
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -486.0,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 266.48
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -420.85,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 216.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -3780.26,
+            "to_recent_pnl": 0.0
+          },
+          {
+            "from": "avellaneda",
+            "to": "ofi",
+            "from_recent_pnl": 0.0,
+            "to_recent_pnl": 986.0
+          },
+          {
+            "from": "ofi",
+            "to": "avellaneda",
+            "from_recent_pnl": -119.0,
+            "to_recent_pnl": 0.0
+          }
+        ]
+      },
+      "best_static": {
+        "name": "imbalance",
+        "fills": 1630,
+        "fees": 8049.144999999969,
+        "net_pnl": 10782.35500001111,
+        "pnl_per_fill": 6.614941717798227,
+        "max_dd": 773244.1372999995,
+        "sharpe": 3.930092711962427e-05,
+        "final_inv": 89100,
+        "halted": true,
+        "halt_reason": "drawdown limit hit: 21,045 from peak 39,877",
+        "kind": "taker",
+        "avg_spread_capture": -5.348466257668711,
+        "status": "ok",
+        "ticks": 19898
+      },
+      "worst_static": {
+        "name": "market_maker",
+        "fills": 183,
+        "fees": 445.20167800000024,
+        "net_pnl": -13623.641678000042,
+        "pnl_per_fill": -74.44612938797837,
+        "max_dd": 13623.641678000042,
+        "sharpe": -0.017494749589127136,
+        "final_inv": 100,
+        "halted": true,
+        "halt_reason": "daily loss limit hit: equity -13,178 <= -10,000",
+        "kind": "maker",
+        "avg_spread_capture": -74.64994535519126,
+        "status": "ok",
+        "ticks": 19898
+      },
+      "avg_static_pnl": -4748.04,
+      "verdict": "selector UNDERPERFORMED even the average static strategy"
+    }
+  }
+}

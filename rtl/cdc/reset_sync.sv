@@ -31,7 +31,13 @@
 // ---------------------------------------------------------------------------
 
 module reset_sync #(
-    parameter int STAGES = 3        // release-synchronizer depth (>= 2)
+    parameter int STAGES = 3,       // release-synchronizer depth (>= 2)
+    // 1 = one more flop after the chain whose only load is rst_n. A domain reset
+    // with tens of thousands of CLR loads goes onto a global buffer; the last
+    // ASYNC_REG stage also packs with the chain, so it can sit far from that
+    // buffer. The KR260 core reset (39,550 loads) missed recovery by 26 ps that
+    // way (2026-10-25). Its own flop can be placed next to the buffer.
+    parameter bit OUT_FLOP = 1'b0
 )(
     input  logic clk,               // destination clock
     input  logic arst_n,            // asynchronous reset in  (active low)
@@ -47,6 +53,14 @@ module reset_sync #(
         else         sync <= {sync[STAGES-2:0], 1'b1};  // sync release
     end
 
-    assign rst_n = sync[STAGES-1];
+    if (OUT_FLOP) begin : g_dist
+        logic rst_q;
+        always_ff @(posedge clk or negedge arst_n)
+            if (!arst_n) rst_q <= 1'b0;
+            else         rst_q <= sync[STAGES-1];
+        assign rst_n = rst_q;
+    end else begin : g_direct
+        assign rst_n = sync[STAGES-1];
+    end
 
 endmodule

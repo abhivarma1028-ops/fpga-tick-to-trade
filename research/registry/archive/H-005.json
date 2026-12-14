@@ -1,0 +1,36 @@
+{
+ "id": "H-005",
+ "title": "Avellaneda-Stoikov maker on real data",
+ "thesis": "The Avellaneda-Stoikov inventory maker (strategy_avellaneda.sv) makes money on real NASDAQ days.",
+ "category": "strategy",
+ "conditions": "9 full AAPL days (2019-2021), true L3 book, NASDAQ per-share fees (taker $0.0030, maker rebate $0.0013); later 63 symbols, price-scaled width",
+ "retire_if": "net < 0 on held-out days",
+ "status": "retired",
+ "next": "",
+ "log": [
+  {
+   "v": 1,
+   "date": "2026-09-27",
+   "status": "under_review",
+   "trigger": "Formed: the 5th RTL engine mode, bit-exact with its model.",
+   "evidence": "9 days -$8.2k (cross fill) / -$22.6k (exec fill).",
+   "source": "reports/pnl_insights_2026-09-27.md"
+  },
+  {
+   "v": 2,
+   "date": "2026-09-30",
+   "status": "retired",
+   "trigger": "Even with price-scaled width it loses on unseen days.",
+   "evidence": "avellaneda hs10 -$15.1k on 6 unseen days (vs -$1.651M unscaled).",
+   "source": "NASDAQ_DATA/freeze/UNSEEN_REPORT.md"
+  },
+  {
+   "v": 3,
+   "date": "2026-10-09",
+   "status": "retired",
+   "trigger": "Exact-queue test done: the Avellaneda-Stoikov host model (as the RTL was built from it, whole cents) loses on 11 of 12 symbols on real NASDAQ data with exact queue position.",
+   "evidence": "96 symbol-days (12 symbols x 8 TRAIN+VALID days, 1 us): -$2.76M, dominated by AMZN -$1.78M and TSLA -$0.79M (fixed 2 c spread and 1,000-share limit on $500-2,000 stocks); the other 9 symbols -$21.8k; only F positive (+$30). Textbook sim of the same model: +64.7 (research/as_textbook.py).",
+   "source": "~/hft_research/asq; research/as_qsim.py"
+  }
+ ]
+}
